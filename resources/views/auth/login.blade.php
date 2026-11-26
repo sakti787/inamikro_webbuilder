@@ -57,6 +57,14 @@
             align-items: center;
             gap: 10px;
         }
+        .brand-logo {
+            height: 36px;
+            width: auto;
+            max-width: 180px;
+            object-fit: contain;
+            display: block;
+            mix-blend-mode: multiply;
+        }
         .brand-mark {
             width: 34px;
             height: 34px;
@@ -227,6 +235,7 @@
 
         @media (max-width: 520px) {
             .topbar { padding: 0 16px; }
+            .brand-logo { height: 28px; max-width: 145px; }
             .pill { display: none; }
             .auth-card { padding: 24px 20px; }
         }
@@ -235,8 +244,7 @@
 <body>
     <header class="topbar">
         <a class="brand" href="{{ route('login') }}">
-            <span class="brand-mark">i</span>
-            <span class="brand-text">INA<strong>web</strong> <em>Studio</em></span>
+            <img src="{{ asset('images/logo.png') }}" alt="INAmikro" class="brand-logo" />
         </a>
         <span class="pill">Gratis untuk anggota INAmikro</span>
     </header>

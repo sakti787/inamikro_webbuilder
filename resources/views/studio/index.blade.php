@@ -17,8 +17,7 @@
 
 <header class="topbar">
   <a class="brand" href="#" id="brandHome">
-    <span class="brand-mark">i</span>
-    <span class="brand-text">INA<strong>web</strong> <em>Studio</em></span>
+    <img src="{{ asset('images/logo.png') }}" alt="INAmikro" class="brand-logo" />
   </a>
 
   <nav class="topnav" id="topnav">

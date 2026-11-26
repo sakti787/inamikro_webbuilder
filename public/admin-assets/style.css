@@ -51,6 +51,7 @@ p{margin:0}
   border-bottom:1px solid var(--border-soft);
 }
 .brand{display:flex;align-items:center;gap:10px}
+.brand-logo{height:36px;width:auto;max-width:180px;object-fit:contain;display:block;mix-blend-mode:multiply}
 .brand-mark{
   width:34px;height:34px;border-radius:11px;display:grid;place-items:center;
   background:linear-gradient(150deg,var(--brand),#b91c1c);color:#fff;
@@ -431,6 +432,7 @@ textarea.input{resize:vertical;min-height:88px}
 }
 @media(max-width:560px){
   .topbar{padding:0 16px;gap:12px}
+  .brand-logo{height:28px;max-width:145px}
   .brand-text em,.role-chip{display:none}
   .stage-head h1{font-size:24px}
   .stats{grid-template-columns:1fr 1fr;gap:10px}

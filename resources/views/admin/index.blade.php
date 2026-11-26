@@ -17,8 +17,7 @@
 
 <header class="topbar">
   <a class="brand" href="#" data-view="dashboard">
-    <span class="brand-mark">i</span>
-    <span class="brand-text">INA<strong>web</strong> <em>Studio</em></span>
+    <img src="{{ asset('images/logo.png') }}" alt="INAmikro" class="brand-logo" />
   </a>
   <span class="role-chip">Panel Pendamping</span>
   <div class="topbar-right">
