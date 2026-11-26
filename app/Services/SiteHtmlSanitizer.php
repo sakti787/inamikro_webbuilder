@@ -150,37 +150,89 @@ JS;
      */
     public static function sanitize(string $html): string
     {
-        $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        if (class_exists(HTMLDocument::class)) {
+            $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+
+            foreach (self::BLOCKED_TAGS as $tag) {
+                foreach (iterator_to_array($document->getElementsByTagNameNS('*', $tag)) as $node) {
+                    $node->parentNode?->removeChild($node);
+                }
+            }
+
+            foreach (iterator_to_array($document->getElementsByTagNameNS('*', 'meta')) as $meta) {
+                if ($meta instanceof Element && $meta->hasAttribute('http-equiv')) {
+                    $meta->parentNode?->removeChild($meta);
+                }
+            }
+
+            foreach ($document->getElementsByTagNameNS('*', '*') as $element) {
+                self::sanitizeElementAttributes($element);
+            }
+
+            $script = $document->createElement('script');
+            $script->textContent = self::CLIENT_JS;
+
+            $targetBody = $document->body;
+
+            if ($targetBody === null) {
+                $targetBody = $document->createElement('body');
+                $document->documentElement?->appendChild($targetBody);
+            }
+
+            $targetBody->appendChild($script);
+
+            return $document->saveHtml();
+        }
+
+        $document = new \DOMDocument;
+        $prevErrors = libxml_use_internal_errors(true);
+        $encodedHtml = mb_encode_numericentity($html, [0x80, 0x10FFFF, 0, 0x1FFFFF], 'UTF-8');
+        $document->loadHTML($encodedHtml, LIBXML_NOERROR | LIBXML_NOWARNING);
+        libxml_clear_errors();
+        libxml_use_internal_errors($prevErrors);
 
         foreach (self::BLOCKED_TAGS as $tag) {
-            foreach (iterator_to_array($document->getElementsByTagNameNS('*', $tag)) as $node) {
+            $nodes = $document->getElementsByTagName($tag);
+            while ($node = $nodes->item(0)) {
                 $node->parentNode?->removeChild($node);
             }
         }
 
-        foreach (iterator_to_array($document->getElementsByTagNameNS('*', 'meta')) as $meta) {
-            if ($meta instanceof Element && $meta->hasAttribute('http-equiv')) {
-                $meta->parentNode?->removeChild($meta);
+        $metas = $document->getElementsByTagName('meta');
+        $metasToRemove = [];
+        foreach ($metas as $meta) {
+            if ($meta instanceof \DOMElement && $meta->hasAttribute('http-equiv')) {
+                $metasToRemove[] = $meta;
             }
         }
+        foreach ($metasToRemove as $meta) {
+            $meta->parentNode?->removeChild($meta);
+        }
 
-        foreach ($document->getElementsByTagNameNS('*', '*') as $element) {
+        $allElements = $document->getElementsByTagName('*');
+        foreach ($allElements as $element) {
             self::sanitizeElementAttributes($element);
         }
 
-        $script = $document->createElement('script');
-        $script->textContent = self::CLIENT_JS;
-
-        $targetBody = $document->body;
+        $targetBody = $document->getElementsByTagName('body')->item(0);
 
         if ($targetBody === null) {
             $targetBody = $document->createElement('body');
             $document->documentElement?->appendChild($targetBody);
         }
 
-        $targetBody->appendChild($script);
+        $placeholderToken = '###CLIENT_JS_PLACEHOLDER_TOKEN_'.md5(self::CLIENT_JS).'###';
+        $targetBody->appendChild($document->createTextNode($placeholderToken));
 
-        return $document->saveHtml();
+        $output = (string) $document->saveHTML();
+        $output = mb_decode_numericentity($output, [0x80, 0x10FFFF, 0, 0x1FFFFF], 'UTF-8');
+        $output = str_replace(
+            ['&mdash;', '&ndash;', '&hellip;', '&bull;', '&middot;', '&copy;', '&reg;', '&trade;', '&#9679;'],
+            ['—', '–', '…', '●', '·', '©', '®', '™', '●'],
+            $output
+        );
+
+        return str_replace($placeholderToken, '<script>'.self::CLIENT_JS.'</script>', $output);
     }
 
     /**
@@ -202,7 +254,7 @@ JS;
     /**
      * Remove inline event handlers, srcdoc, and dangerous URI/style attributes from an element.
      */
-    private static function sanitizeElementAttributes(Element $element): void
+    private static function sanitizeElementAttributes(object $element): void
     {
         $toRemove = [];
 
