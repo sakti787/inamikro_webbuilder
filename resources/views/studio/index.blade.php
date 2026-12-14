@@ -27,7 +27,14 @@
   </nav>
 
   <div class="topbar-right">
-    <span class="pill pill-soft">Gratis untuk anggota INAmikro</span>
+    <div class="help-card help-card-nav" title="Tim pendamping INAmikro siap bantu isi konten pertamamu.">
+      <div class="help-icon" aria-hidden="true">?</div>
+      <div class="help-nav-copy">
+        <b>Butuh bantuan?</b>
+        <small>Tim pendamping INAmikro</small>
+      </div>
+      <button class="btn btn-ghost btn-sm help-nav-btn" type="button" data-go="guide">Tanya admin</button>
+    </div>
     <div class="profile-wrap">
       <button
         type="button"
@@ -87,29 +94,13 @@
 
 <main class="layout">
 
-  <aside class="rail">
-    <ol class="steps" id="steps">
-      <li class="step is-active" data-step="1"><span class="step-num">1</span><div><b>Pilih template</b><small>Mulai dari desain siap pakai</small></div></li>
-      <li class="step" data-step="2"><span class="step-num">2</span><div><b>Isi konten</b><small>Ganti teks &amp; foto usaha</small></div></li>
-      <li class="step" data-step="3"><span class="step-num">3</span><div><b>Warna &amp; gaya</b><small>Sesuaikan dengan brand</small></div></li>
-      <li class="step" data-step="4"><span class="step-num">4</span><div><b>Publikasikan</b><small>Bagikan link ke pembeli</small></div></li>
-    </ol>
-
-    <div class="help-card">
-      <div class="help-icon">?</div>
-      <b>Butuh bantuan?</b>
-      <p>Tim pendamping INAmikro siap bantu isi konten pertamamu.</p>
-      <button class="btn btn-ghost btn-sm" type="button" data-go="guide">Tanya admin</button>
-    </div>
-  </aside>
-
   <section class="stage">
 
     <!-- ============ GALERI TEMPLATE ============ -->
     <div class="view" id="view-gallery">
       <div class="stage-head">
         <div>
-          <span class="eyebrow">Langkah 1 dari 4</span>
+          <span class="eyebrow">Langkah 1 dari 3</span>
           <h1>Pilih template untuk usahamu</h1>
           <p class="lead">Semua template sudah jadi. Kamu hanya perlu mengganti teks, foto, dan kontak — tanpa coding.</p>
         </div>
@@ -141,24 +132,14 @@
     <!-- ============ EDITOR ============ -->
     <div class="view" id="view-editor" hidden>
       <div class="editor-bar">
-        <button class="btn btn-ghost btn-icon" id="btnBack" type="button" title="Kembali ke template">←</button>
+        <button class="btn editor-back" id="btnBack" type="button" title="Kembali ke galeri template">← Kembali</button>
+        <span class="editor-sep" aria-hidden="true"></span>
         <div class="editor-title">
           <b id="edTemplateName">Template</b>
           <small id="edStatus">Tersimpan otomatis</small>
         </div>
 
-        <div class="seg" id="deviceToggle">
-          <button class="seg-btn is-active" data-device="desktop" type="button">Desktop</button>
-          <button class="seg-btn" data-device="mobile" type="button">Ponsel</button>
-        </div>
-
         <div class="editor-actions">
-          <button class="btn btn-ghost btn-sm" id="btnUndo" type="button" title="Urungkan perubahan terakhir">↶ Urungkan</button>
-          <div class="history-wrap">
-            <button class="btn btn-ghost btn-sm" id="btnHistory" type="button">Riwayat</button>
-            <div class="history-pop" id="historyPop" hidden></div>
-          </div>
-          <button class="btn btn-ghost" id="btnReset" type="button">Reset</button>
           <button class="btn btn-outline" id="btnExport" type="button">Unduh HTML</button>
           <button class="btn btn-primary" id="btnPublish" type="button">Publikasikan</button>
         </div>
@@ -167,7 +148,14 @@
       <div class="editor-body">
         <div class="form-col">
           <div class="revision-notice" id="revisionNotice" role="alert" hidden></div>
-          <div class="checklist" id="checklist"></div>
+          <div class="status-card">
+            <ol class="steps steps-card" id="steps" aria-label="Langkah pembuatan situs">
+              <li class="step is-active" data-step="1"><div class="step-item"><span class="step-num">1</span><b>Pilih template</b></div></li>
+              <li class="step" data-step="2"><div class="step-item"><span class="step-num">2</span><b>Isi konten</b></div></li>
+              <li class="step" data-step="3"><div class="step-item"><span class="step-num">3</span><b>Publikasikan</b></div></li>
+            </ol>
+            <div class="checklist" id="checklist"></div>
+          </div>
           <form class="panel" id="form" autocomplete="off"></form>
         </div>
 
@@ -175,9 +163,24 @@
           <div class="preview-chrome">
             <span class="dot"></span><span class="dot"></span><span class="dot"></span>
             <span class="url">{{ $publicBaseUrl }}/<span id="previewDomain">{{ $user->slug }}</span></span>
+            <div class="seg seg-sm" id="deviceToggle">
+              <button class="seg-btn is-active" data-device="desktop" type="button">Desktop</button>
+              <button class="seg-btn" data-device="mobile" type="button">Ponsel</button>
+            </div>
           </div>
           <div class="preview device-desktop" id="previewBox">
-            <iframe id="preview" title="Pratinjau website"></iframe>
+            <div class="phone-screen">
+              <div class="phone-top" aria-hidden="true">
+                <span class="phone-time">9:41</span>
+                <span class="phone-island"></span>
+                <span class="phone-icons">
+                  <svg width="14" height="10" viewBox="0 0 14 10" fill="currentColor"><rect x="0" y="6" width="2.2" height="4" rx=".6"/><rect x="3.4" y="4" width="2.2" height="6" rx=".6"/><rect x="6.8" y="2" width="2.2" height="8" rx=".6"/><rect x="10.2" y="0" width="2.2" height="10" rx=".6"/></svg>
+                  <svg width="18" height="10" viewBox="0 0 18 10" fill="none"><rect x=".75" y=".75" width="14" height="8.5" rx="2.2" stroke="currentColor" stroke-width="1.3"/><rect x="2.5" y="2.5" width="10.5" height="5" rx="1" fill="currentColor"/><rect x="15.8" y="3.2" width="1.7" height="3.6" rx=".7" fill="currentColor"/></svg>
+                </span>
+              </div>
+              <iframe id="preview" title="Pratinjau website"></iframe>
+              <div class="phone-bottom" aria-hidden="true"><span class="phone-home"></span></div>
+            </div>
           </div>
           <div class="preview-hint">Perubahan langsung terlihat di sini.</div>
         </div>
@@ -215,16 +218,15 @@
       <div class="stage-head">
         <div>
           <span class="eyebrow">Panduan singkat</span>
-          <h1>Bikin website usaha dalam 4 langkah</h1>
+          <h1>Bikin website usaha dalam 3 langkah</h1>
           <p class="lead">Tidak perlu tahu coding. Pilih template, ganti isinya, lalu situs siap dipakai.</p>
         </div>
       </div>
 
       <div class="guide-grid">
         <article class="guide-card"><span class="guide-num">1</span><h3>Pilih template</h3><p>Pilih desain yang paling mirip dengan usahamu. Ada template untuk kuliner, fashion, jasa, dan toko.</p></article>
-        <article class="guide-card"><span class="guide-num">2</span><h3>Isi konten</h3><p>Ganti nama usaha, tagline, deskripsi, menu atau produk, dan kontak. Foto utama opsional — kalau belum punya, template memakai inisial usaha. Upload foto dari galeri HP atau folder komputer; foto tiap item produk juga bisa berbeda. Jumlah item tidak dibatasi.</p></article>
-        <article class="guide-card"><span class="guide-num">3</span><h3>Atur warna</h3><p>Pilih warna utama supaya situs mirip identitas brand-mu. Perubahan langsung terlihat di pratinjau.</p></article>
-        <article class="guide-card"><span class="guide-num">4</span><h3>Simpan &amp; pakai</h3><p>Klik <b>Publikasikan</b> agar halaman tampil di <b>{{ $publicSiteUrl }}</b>, atau klik <b>Unduh HTML</b> untuk menyimpan salinan file situs.</p></article>
+        <article class="guide-card"><span class="guide-num">2</span><h3>Isi konten</h3><p>Ganti nama usaha, tagline, deskripsi, menu atau produk, kontak, serta warna utama brand. Foto utama opsional — kalau belum punya, template memakai inisial usaha. Upload foto dari galeri HP atau folder komputer; foto tiap item produk juga bisa berbeda. Jumlah item tidak dibatasi.</p></article>
+        <article class="guide-card"><span class="guide-num">3</span><h3>Publikasikan</h3><p>Klik <b>Publikasikan</b> agar halaman tampil di <b>{{ $publicSiteUrl }}</b>, atau klik <b>Unduh HTML</b> untuk menyimpan salinan file situs.</p></article>
       </div>
 
       <div class="guide-block">

@@ -270,6 +270,7 @@ function renderChecklist() {
           <span>${x.done ? "✓" : "○"}</span>${x.label}</button>`
       )
       .join("")}</div>`;
+  syncProgressStep();
 }
 
 function focusField(sel) {
@@ -842,6 +843,7 @@ function persistDraft(seq) {
         if (res?.site) {
           currentSite = normalizeSite(res.site);
           renderRevisionNotice();
+          syncProgressStep();
         }
         if (el) {
           const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
@@ -1049,7 +1051,6 @@ async function openEditor(id, fromGallery = false) {
   buildForm(activeTpl);
   pushHistory();
   updatePreview(true);
-  setStep(2);
   renderChecklist();
 
   if (carried) {
@@ -1073,6 +1074,24 @@ function setStep(n) {
     s.classList.toggle("is-active", k === n);
     s.classList.toggle("is-done", k < n);
   });
+}
+
+function syncProgressStep() {
+  if (!state || !activeTpl) {
+    setStep(1);
+    return;
+  }
+  const list = checkState();
+  const isComplete = list.length > 0 && list.every((x) => x.done);
+  if (!isComplete) {
+    setStep(2);
+    return;
+  }
+  if (currentSite?.status === "published") {
+    setStep(4);
+    return;
+  }
+  setStep(3);
 }
 
 function toast(msg) {
@@ -1319,7 +1338,7 @@ document.addEventListener("DOMContentLoaded", () => {
     try {
       const res = await publishSite(state, activeTpl);
       const isPending = notifyPublishResult(res);
-      setStep(4);
+      syncProgressStep();
       const el = $("#edStatus");
       const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
       if (el) {
@@ -1332,7 +1351,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 
-  $("#btnReset").addEventListener("click", async () => {
+  $("#btnReset")?.addEventListener("click", async () => {
     if (!activeTpl) return;
     state = defaultsFor(activeTpl);
     buildForm(activeTpl);
@@ -1409,15 +1428,16 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  $("#btnUndo").addEventListener("click", undo);
-  $("#btnHistory").addEventListener("click", (e) => {
+  $("#btnUndo")?.addEventListener("click", undo);
+  $("#btnHistory")?.addEventListener("click", (e) => {
     e.stopPropagation();
     closeProfilePop();
     const p = $("#historyPop");
+    if (!p) return;
     p.hidden = !p.hidden;
     if (!p.hidden) renderHistory();
   });
-  $("#historyPop").addEventListener("click", (e) => {
+  $("#historyPop")?.addEventListener("click", (e) => {
     const b = e.target.closest("[data-hist]");
     if (!b) return;
     const idx = Number(b.dataset.hist);
@@ -1426,10 +1446,12 @@ document.addEventListener("DOMContentLoaded", () => {
     history = history.slice(0, idx + 1);
     const jam = new Date(h.time).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
     applySnapshot(h.data, "Versi " + jam + " dipulihkan.");
-    $("#historyPop").hidden = true;
+    const pop = $("#historyPop");
+    if (pop) pop.hidden = true;
   });
   document.addEventListener("click", (e) => {
-    if (!e.target.closest(".history-wrap")) $("#historyPop").hidden = true;
+    const historyPop = $("#historyPop");
+    if (historyPop && !e.target.closest(".history-wrap")) historyPop.hidden = true;
     if (!e.target.closest(".profile-wrap")) closeProfilePop();
   });
 

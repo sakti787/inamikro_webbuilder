@@ -178,12 +178,13 @@ function doc(state, css, body) {
 <style>
 :root{--b:${esc(brand)};--ink:#0f172a;--muted:#475569;--line:rgba(148,163,184,.22);--cream:#fff8f7}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink);background:var(--cream);-webkit-font-smoothing:antialiased}
+body{margin:0;font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink);background:var(--cream);-webkit-font-smoothing:antialiased;overflow-x:clip}
 body.v2{--cream:${esc(brand)}0d}
 img{max-width:100%;display:block}
 a{color:inherit;text-decoration:none}
 h1,h2,h3,p{margin:0}
-.wrap{max-width:1120px;margin:0 auto;padding:0 26px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+@media(max-width:600px){.wrap{padding-left:20px;padding-right:20px}}
 .btn{display:inline-flex;align-items:center;gap:8px;background:var(--b);color:#fff;padding:13px 24px;border-radius:999px;font-weight:700;font-size:14px;box-shadow:0 12px 26px color-mix(in srgb,var(--b) 30%,transparent)}
 .btn.alt{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:none}
 .pmini{width:54px;height:54px;border-radius:13px;overflow:hidden;flex:0 0 auto;display:grid;place-items:center;background:linear-gradient(150deg,color-mix(in srgb,var(--b) 12%,#fff),#f8fafc);color:color-mix(in srgb,var(--b) 34%,#fff);font-weight:800;font-size:21px}
@@ -247,12 +248,12 @@ const kontakBar = (state, extra = "") => `
    ============================================================ */
 function tplWarung(s) {
   const css = `
-  .nav{display:flex;align-items:center;justify-content:space-between;padding:22px 0}
+  .nav{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:22px;padding-bottom:22px}
   .logo{font-weight:800;font-size:19px;letter-spacing:-.02em}
   .logo span{color:var(--b)}
   .nav-links{display:flex;gap:26px;font-size:13.5px;font-weight:600;color:var(--muted)}
   .nav .btn{padding:10px 18px;font-size:13px}
-  .hero{display:grid;grid-template-columns:1.05fr .95fr;gap:54px;align-items:center;padding:44px 0 72px}
+  .hero{display:grid;grid-template-columns:1.05fr .95fr;gap:54px;align-items:center;padding-top:44px;padding-bottom:72px}
   .badge{display:inline-flex;align-items:center;gap:7px;background:color-mix(in srgb,var(--b) 10%,#fff);color:var(--b);font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding:7px 13px;border-radius:999px}
   .hero h1{font-size:54px;line-height:1.06;letter-spacing:-.035em;margin:18px 0 16px;font-weight:800}
   .hero h1 em{font-style:normal;color:var(--b)}
@@ -265,7 +266,7 @@ function tplWarung(s) {
   .float b{display:block;font-size:17px;margin-bottom:2px}
   .float small{color:var(--muted)}
   .strip{background:#fff;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-  .strip .wrap{display:flex;gap:40px;padding:20px 26px;flex-wrap:wrap;font-size:12.5px;font-weight:700;color:var(--muted);align-items:center}
+  .strip .wrap{display:flex;gap:40px;padding-top:20px;padding-bottom:20px;flex-wrap:wrap;font-size:12.5px;font-weight:700;color:var(--muted);align-items:center}
   section{padding:74px 0}
   .shead{max-width:600px;margin-bottom:38px}
   .shead h2{font-size:36px;letter-spacing:-.03em;margin-bottom:12px}
@@ -284,13 +285,14 @@ function tplWarung(s) {
   .foot{border-top:1px solid var(--line);padding:26px 0;font-size:12px;color:var(--muted)}
   .fw{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   @media(max-width:860px){.hero{grid-template-columns:1fr;gap:32px;padding-top:24px}.hero h1{font-size:38px}.menu{grid-template-columns:1fr}.about{grid-template-columns:1fr;padding:28px}.nav-links{display:none}section{padding:52px 0}}
+  @media(max-width:520px){.nav{flex-wrap:wrap;gap:10px}.nav .btn{padding:8px 14px;font-size:12px}.hero h1{font-size:30px}.shead h2{font-size:26px}.strip .wrap{gap:12px 20px}}
   .v2 .hero{grid-template-columns:1fr;text-align:center;gap:36px}
   .v2 .hero p.lead{margin:0 auto}
   .v2 .hero-cta{justify-content:center}
   .v2 .photo{grid-row:1;aspect-ratio:16/8;order:-1}
   .v2 .float{left:auto;right:18px;bottom:18px}
   .v2 .menu{gap:0 44px}
-  .v2 .about{background:transparent;border:0;padding:0}`;
+  .v2 .about{background:transparent;border:0;padding-top:0;padding-bottom:0}`;
 
   const body = `
   <div class="wrap nav">
@@ -342,10 +344,10 @@ function tplWarung(s) {
    ============================================================ */
 function tplButik(s) {
   const css = `
-  .top{text-align:center;padding:26px 0 8px;border-bottom:1px solid var(--line)}
+  .top{text-align:center;padding-top:26px;padding-bottom:8px;border-bottom:1px solid var(--line)}
   .top .logo{font-family:"Playfair Display",serif;font-size:30px;letter-spacing:.02em;font-weight:600}
   .top nav{display:flex;justify-content:center;gap:30px;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:700;color:var(--muted);padding:16px 0 20px}
-  .hero{padding:64px 0 40px;text-align:center}
+  .hero{padding-top:64px;padding-bottom:40px;text-align:center}
   .hero .eyebrow{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--b);font-weight:800}
   .hero h1{font-family:"Playfair Display",serif;font-size:62px;line-height:1.08;letter-spacing:-.02em;margin:18px auto 18px;max-width:760px;font-weight:600}
   .hero p{color:var(--muted);font-size:15px;line-height:1.75;max-width:520px;margin:0 auto}
@@ -373,10 +375,11 @@ function tplButik(s) {
   .foot{border-top:1px solid var(--line);padding:26px 0;font-size:11.5px;color:var(--muted);text-align:center}
   .fw{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   @media(max-width:860px){.hero h1{font-size:38px}.cat{grid-template-columns:1fr 1fr}.story{grid-template-columns:1fr;padding:28px}.cover{height:260px}.top nav{gap:16px;font-size:10px}}
+  @media(max-width:520px){.hero h1{font-size:32px}.cat{grid-template-columns:1fr}}
   .v2 .hero h1{font-family:"Plus Jakarta Sans",sans-serif;font-weight:800;font-size:52px;letter-spacing:-.035em}
   .v2 .cat{grid-template-columns:repeat(4,1fr)}
   .v2 .cover{height:300px;border-radius:120px 120px 6px 6px}
-  .v2 .story{background:transparent;border:0;padding:40px 0}`;
+  .v2 .story{background:transparent;border:0;padding-top:40px;padding-bottom:40px}`;
 
   const body = `
   <div class="wrap top">
@@ -421,11 +424,11 @@ function tplButik(s) {
    ============================================================ */
 function tplJasa(s) {
   const css = `
-  .nav{display:flex;align-items:center;gap:32px;padding:24px 0}
+  .nav{display:flex;align-items:center;gap:24px;padding-top:24px;padding-bottom:24px}
   .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px}
   .logo i{width:32px;height:32px;border-radius:9px;background:var(--b);display:grid;place-items:center;color:#fff;font-style:normal;font-size:14px}
   .nav-links{display:flex;gap:26px;font-size:13px;font-weight:600;color:var(--muted);margin-left:auto;align-items:center}
-  .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:46px;padding:38px 0 66px;align-items:center}
+  .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:46px;padding-top:38px;padding-bottom:66px;align-items:center}
   .hero h1{font-size:48px;line-height:1.08;letter-spacing:-.035em;font-weight:800;margin-bottom:18px}
   .hero h1 u{text-decoration:none;color:var(--b);border-bottom:4px solid color-mix(in srgb,var(--b) 30%,transparent)}
   .hero p{color:var(--muted);font-size:15px;line-height:1.75;max-width:470px}
@@ -460,6 +463,7 @@ function tplJasa(s) {
   .foot{border-top:1px solid var(--line);padding:24px 0;font-size:12px;color:var(--muted)}
   .fw{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   @media(max-width:860px){.hero{grid-template-columns:1fr}.hero h1{font-size:34px}.cards{grid-template-columns:1fr}.nav-links{display:none}section{padding:50px 0}}
+  @media(max-width:520px){.nav{flex-wrap:wrap;gap:10px}.hero h1{font-size:29px}.trust{flex-wrap:wrap;gap:16px}}
   .v2 .hero{grid-template-columns:1fr;text-align:center;padding-bottom:40px}
   .v2 .hero p{margin:0 auto}
   .v2 .cta,.v2 .trust{justify-content:center}
@@ -528,7 +532,7 @@ function tplJasa(s) {
    ============================================================ */
 function tplToko(s) {
   const css = `
-  .nav{display:flex;align-items:center;gap:24px;padding:20px 0}
+  .nav{display:flex;align-items:center;gap:20px;padding-top:20px;padding-bottom:20px}
   .logo{font-weight:800;font-size:18px}
   .logo span{color:var(--b)}
   .nav .links{display:flex;gap:22px;font-size:13px;font-weight:600;color:var(--muted);margin-left:auto}
@@ -564,6 +568,7 @@ function tplToko(s) {
   .foot{border-top:1px solid var(--line);padding:24px 0;font-size:12px;color:var(--muted)}
   .fw{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
   @media(max-width:900px){.grid{grid-template-columns:1fr 1fr}.info{grid-template-columns:1fr}.hero{padding:28px;min-height:360px}.hero h1{font-size:32px}.nav .links{display:none}}
+  @media(max-width:520px){.nav{flex-wrap:wrap;gap:10px}.hero h1{font-size:28px}.grid{grid-template-columns:1fr}}
   .v2 .hero{min-height:360px;align-items:center;border-radius:18px}
   .v2 .hero h1{font-size:40px}
   .v2 .grid{grid-template-columns:repeat(3,1fr)}
