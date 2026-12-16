@@ -50,7 +50,10 @@ Route::prefix('api/admin')->middleware(['auth', 'role:admin'])->group(function (
     Route::post('/umkm/{user}/approve', [AdminApiController::class, 'approve'])->name('api.admin.umkm.approve');
     Route::post('/umkm/{user}/revise', [AdminApiController::class, 'revise'])->name('api.admin.umkm.revise');
     Route::patch('/umkm/{user}/note', [AdminApiController::class, 'saveNote'])->name('api.admin.umkm.note');
+    Route::post('/templates', [AdminApiController::class, 'storeTemplate'])->name('api.admin.templates.store');
+    Route::put('/templates/{templateId}', [AdminApiController::class, 'updateTemplate'])->name('api.admin.templates.update');
     Route::patch('/templates/{templateId}', [AdminApiController::class, 'toggleTemplate'])->name('api.admin.templates.toggle');
+    Route::delete('/templates/{templateId}', [AdminApiController::class, 'destroyTemplate'])->name('api.admin.templates.destroy');
     Route::patch('/settings/auto-approve', [AdminApiController::class, 'toggleAutoApprove'])->name('api.admin.settings.auto-approve');
     Route::patch('/settings/contact', [AdminApiController::class, 'saveContact'])->name('api.admin.settings.contact');
 });

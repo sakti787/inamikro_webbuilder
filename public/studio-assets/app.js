@@ -6,6 +6,9 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 const CFG = window.INAWEB_CONFIG || {};
+if (Array.isArray(CFG.templates) && CFG.templates.length && typeof hydrateTemplates === "function") {
+  TEMPLATES.splice(0, TEMPLATES.length, ...hydrateTemplates(CFG.templates));
+}
 const ROUTES = CFG.routes || {
   siteShow: "/api/site",
   siteSave: "/api/site",
@@ -35,12 +38,142 @@ function normalizeProduct(p) {
   };
 }
 
+const BUILTIN_SAMPLES = {
+  kuliner: {
+    nama: "Dapur Bu Sari",
+    tagline: "Masakan rumahan, rasa yang bikin rindu",
+    kategori: "Kuliner rumahan",
+    deskripsi:
+      "Kami memasak dengan bumbu segar setiap pagi. Cocok untuk makan siang keluarga, arisan, dan pesanan catering kecil. Bisa pesan antar area kota.",
+    wa: "081234567890",
+    ig: "dapurbusari",
+    alamat: "Jl. Melati No. 12, Bekasi",
+    jam: "Setiap hari, 08.00 – 21.00",
+    produk: [
+      { nama: "Nasi Ayam Bakar", harga: "25000", ket: "Ayam kampung, sambal matah" },
+      { nama: "Nasi Rendang", harga: "30000", ket: "Dimasak 6 jam, daging empuk" },
+      { nama: "Paket Catering 20 pax", harga: "550000", ket: "Nasi, lauk, sayur, buah" },
+    ],
+  },
+  fashion: {
+    nama: "Tenun Loka",
+    tagline: "Kain tenun tangan, cerita dari penenun lokal",
+    kategori: "Koleksi tenun",
+    deskripsi:
+      "Setiap lembar kain ditenun tangan oleh perajin di Nusa Tenggara. Kami membeli langsung dengan harga adil, lalu menjahitnya menjadi pakaian siap pakai.",
+    wa: "081234567891",
+    ig: "tenunloka",
+    alamat: "Studio di Yogyakarta, kirim seluruh Indonesia",
+    jam: "Pengiriman setiap Senin & Kamis",
+    produk: [
+      { nama: "Kemeja Tenun Linen", harga: "385000", ket: "Ukuran S–XL, motif ikat" },
+      { nama: "Selendang Tenun", harga: "245000", ket: "Pewarna alami, 180 × 60 cm" },
+      { nama: "Totebag Tenun", harga: "165000", ket: "Lapisan dalam kain katun" },
+    ],
+  },
+  jasa: {
+    nama: "Sigap Teknik",
+    tagline: "Servis AC dan kulkas, datang di hari yang sama",
+    kategori: "Jasa servis",
+    deskripsi:
+      "Teknisi berpengalaman untuk AC, kulkas, dan mesin cuci. Kami datang ke rumah, cek dulu, lalu beri estimasi biaya sebelum dikerjakan.",
+    wa: "081234567892",
+    ig: "sigapteknik",
+    alamat: "Melayani Jabodetabek",
+    jam: "Senin – Sabtu, 08.00 – 18.00",
+    produk: [
+      { nama: "Cuci AC", harga: "85000", ket: "Bongkar|Cuci lengkap|Cek freon|Garansi 7 hari" },
+      { nama: "Servis Kulkas", harga: "150000", ket: "Diagnosa|Perbaikan|Test 24 jam" },
+      { nama: "Pasang AC Baru", harga: "350000", ket: "Bracket|Pipa 3m|Vakum" },
+    ],
+  },
+  retail: {
+    nama: "Sembako Jaya",
+    tagline: "Belanja harian, harga tetangga",
+    kategori: "Toko sembako",
+    deskripsi:
+      "Beras, minyak, gula, dan kebutuhan dapur lengkap. Pesan lewat WhatsApp, kami antar sampai depan rumah tanpa biaya tambahan untuk area sekitar.",
+    wa: "081234567893",
+    ig: "sembakojaya",
+    alamat: "Jl. Pasar Baru No. 8, Depok",
+    jam: "Setiap hari, 06.00 – 21.00",
+    produk: [
+      { nama: "Beras Premium 5 kg", harga: "68000", ket: "Pulen, kemasan baru" },
+      { nama: "Minyak Goreng 2 L", harga: "36000", ket: "Kemasan pouch" },
+      { nama: "Gula Pasir 1 kg", harga: "17500", ket: "Beli 5 lebih murah" },
+    ],
+  },
+};
+
+function normText(v) {
+  return String(v ?? "").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+function isBuiltInDummyValue(key, val) {
+  const n = normText(val);
+  if (!n) return false;
+  return Object.values(BUILTIN_SAMPLES).some((s) => normText(s[key]) === n);
+}
+
+function productSignature(list) {
+  return (Array.isArray(list) ? list : [])
+    .filter((p) => p && String(p.nama || "").trim())
+    .map((p) => `${normText(p.nama)}|${String(p.harga ?? "").replace(/[^\d]/g, "")}`)
+    .join("||");
+}
+
+function isBuiltInDummyProducts(list) {
+  const sig = productSignature(list);
+  if (!sig) return true;
+  return Object.values(BUILTIN_SAMPLES).some((s) => productSignature(s.produk) === sig);
+}
+
+function isUntouchedField(key, val, prevDefaults) {
+  const n = normText(val);
+  if (!n) return true;
+  if (isBuiltInDummyValue(key, val)) return true;
+  if (prevDefaults && normText(prevDefaults[key]) === n) return true;
+  return false;
+}
+
+function isUntouchedProducts(list, prevDefaults) {
+  if (isBuiltInDummyProducts(list)) return true;
+  if (prevDefaults && productSignature(list) === productSignature(prevDefaults.produk)) return true;
+  return false;
+}
+
 function normalizeContent(raw, tpl) {
   const fresh = defaultsFor(tpl);
   const src = raw && typeof raw === "object" ? raw : {};
-  const produk = Array.isArray(src.produk) && src.produk.length
-    ? src.produk.map(normalizeProduct)
-    : fresh.produk.map((p) => normalizeProduct(p));
+  const htmlDef = typeof globalThis.extractCustomHtmlDefaults === "function"
+    ? globalThis.extractCustomHtmlDefaults(tpl)
+    : null;
+
+  const dummyFieldKeys = ["nama", "tagline", "kategori", "deskripsi", "wa", "ig", "alamat", "jam"];
+  const hasStaleBuiltInDummy = !!(
+    htmlDef &&
+    (dummyFieldKeys.filter((k) => isBuiltInDummyValue(k, src[k])).length >= 2 ||
+      isBuiltInDummyProducts(src.produk))
+  );
+
+  const pickField = (k) => {
+    if (src[k] === undefined) return fresh[k];
+    const val = String(src[k] ?? "");
+    if (htmlDef && htmlDef[k] !== undefined) {
+      if (isBuiltInDummyValue(k, val)) return String(htmlDef[k]);
+      if (hasStaleBuiltInDummy && !val.trim()) return String(htmlDef[k]);
+    }
+    return val;
+  };
+
+  let produk;
+  if (htmlDef && Array.isArray(htmlDef.produk) && htmlDef.produk.length && isBuiltInDummyProducts(src.produk)) {
+    produk = htmlDef.produk.map((p) => normalizeProduct(p));
+  } else if (Array.isArray(src.produk) && src.produk.length) {
+    produk = src.produk.map(normalizeProduct);
+  } else {
+    produk = fresh.produk.map((p) => normalizeProduct(p));
+  }
 
   return {
     ...fresh,
@@ -48,17 +181,17 @@ function normalizeContent(raw, tpl) {
     template: tpl.id,
     variant: src.variant !== undefined && src.variant !== null ? !!src.variant : !!tpl.variant,
     brand: normalizeHex(src.brand || fresh.brand, fresh.brand),
-    nama: src.nama !== undefined ? String(src.nama ?? "") : fresh.nama,
-    tagline: src.tagline !== undefined ? String(src.tagline ?? "") : fresh.tagline,
-    kategori: src.kategori !== undefined ? String(src.kategori ?? "") : fresh.kategori,
-    deskripsi: src.deskripsi !== undefined ? String(src.deskripsi ?? "") : fresh.deskripsi,
+    nama: pickField("nama"),
+    tagline: pickField("tagline"),
+    kategori: pickField("kategori"),
+    deskripsi: pickField("deskripsi"),
     heroImg: String(src.heroImg ?? ""),
     heroName: String(src.heroName ?? ""),
     heroSize: String(src.heroSize ?? ""),
-    wa: src.wa !== undefined ? String(src.wa ?? "") : fresh.wa,
-    ig: src.ig !== undefined ? String(src.ig ?? "") : fresh.ig,
-    alamat: src.alamat !== undefined ? String(src.alamat ?? "") : fresh.alamat,
-    jam: src.jam !== undefined ? String(src.jam ?? "") : fresh.jam,
+    wa: pickField("wa"),
+    ig: pickField("ig"),
+    alamat: pickField("alamat"),
+    jam: pickField("jam"),
     updatedAt: typeof src.updatedAt === "number" ? src.updatedAt : Date.now(),
     produk,
   };
@@ -87,10 +220,10 @@ function normalizeSite(raw) {
   };
 }
 
-function defaultsFor(t) {
+function defaultsFor(t, opts = {}) {
   const base = {
     template: t.id,
-    brand: t.cat === "kuliner" ? "#dc2626" : t.cat === "fashion" ? "#0f172a" : t.cat === "jasa" ? "#2563eb" : "#0d9488",
+    brand: normalizeHex(t.brand, t.cat === "kuliner" ? "#dc2626" : t.cat === "fashion" ? "#0f172a" : t.cat === "jasa" ? "#2563eb" : "#0d9488"),
     nama: "",
     tagline: "",
     kategori: "",
@@ -109,83 +242,24 @@ function defaultsFor(t) {
     ],
   };
 
-  const samples = {
-    kuliner: {
-      nama: "Dapur Bu Sari",
-      tagline: "Masakan rumahan, rasa yang bikin rindu",
-      kategori: "Kuliner rumahan",
-      deskripsi:
-        "Kami memasak dengan bumbu segar setiap pagi. Cocok untuk makan siang keluarga, arisan, dan pesanan catering kecil. Bisa pesan antar area kota.",
-      wa: "081234567890",
-      ig: "dapurbusari",
-      alamat: "Jl. Melati No. 12, Bekasi",
-      jam: "Setiap hari, 08.00 – 21.00",
-      produk: [
-        { nama: "Nasi Ayam Bakar", harga: "25000", ket: "Ayam kampung, sambal matah" },
-        { nama: "Nasi Rendang", harga: "30000", ket: "Dimasak 6 jam, daging empuk" },
-        { nama: "Paket Catering 20 pax", harga: "550000", ket: "Nasi, lauk, sayur, buah" },
-      ],
-    },
-    fashion: {
-      nama: "Tenun Loka",
-      tagline: "Kain tenun tangan, cerita dari penenun lokal",
-      kategori: "Koleksi tenun",
-      deskripsi:
-        "Setiap lembar kain ditenun tangan oleh perajin di Nusa Tenggara. Kami membeli langsung dengan harga adil, lalu menjahitnya menjadi pakaian siap pakai.",
-      wa: "081234567891",
-      ig: "tenunloka",
-      alamat: "Studio di Yogyakarta, kirim seluruh Indonesia",
-      jam: "Pengiriman setiap Senin & Kamis",
-      produk: [
-        { nama: "Kemeja Tenun Linen", harga: "385000", ket: "Ukuran S–XL, motif ikat" },
-        { nama: "Selendang Tenun", harga: "245000", ket: "Pewarna alami, 180 × 60 cm" },
-        { nama: "Totebag Tenun", harga: "165000", ket: "Lapisan dalam kain katun" },
-      ],
-    },
-    jasa: {
-      nama: "Sigap Teknik",
-      tagline: "Servis AC dan kulkas, datang di hari yang sama",
-      kategori: "Jasa servis",
-      deskripsi:
-        "Teknisi berpengalaman untuk AC, kulkas, dan mesin cuci. Kami datang ke rumah, cek dulu, lalu beri estimasi biaya sebelum dikerjakan.",
-      wa: "081234567892",
-      ig: "sigapteknik",
-      alamat: "Melayani Jabodetabek",
-      jam: "Senin – Sabtu, 08.00 – 18.00",
-      produk: [
-        { nama: "Cuci AC", harga: "85000", ket: "Bongkar|Cuci lengkap|Cek freon|Garansi 7 hari" },
-        { nama: "Servis Kulkas", harga: "150000", ket: "Diagnosa|Perbaikan|Test 24 jam" },
-        { nama: "Pasang AC Baru", harga: "350000", ket: "Bracket|Pipa 3m|Vakum" },
-      ],
-    },
-    retail: {
-      nama: "Sembako Jaya",
-      tagline: "Belanja harian, harga tetangga",
-      kategori: "Toko sembako",
-      deskripsi:
-        "Beras, minyak, gula, dan kebutuhan dapur lengkap. Pesan lewat WhatsApp, kami antar sampai depan rumah tanpa biaya tambahan untuk area sekitar.",
-      wa: "081234567893",
-      ig: "sembakojaya",
-      alamat: "Jl. Pasar Baru No. 8, Depok",
-      jam: "Setiap hari, 06.00 – 21.00",
-      produk: [
-        { nama: "Beras Premium 5 kg", harga: "68000", ket: "Pulen, kemasan baru" },
-        { nama: "Minyak Goreng 2 L", harga: "36000", ket: "Kemasan pouch" },
-        { nama: "Gula Pasir 1 kg", harga: "17500", ket: "Beli 5 lebih murah" },
-      ],
-    },
-  };
-
-  const sample = samples[t.cat];
-  const businessName = String(CFG.businessName || "").trim();
+  const sample = BUILTIN_SAMPLES[t.cat] || BUILTIN_SAMPLES.kuliner;
+  const htmlDefaults = typeof globalThis.extractCustomHtmlDefaults === "function"
+    ? globalThis.extractCustomHtmlDefaults(t)
+    : null;
+  const mergedSample = htmlDefaults ? { ...sample, ...htmlDefaults } : sample;
+  const businessName = opts.forTemplateSample ? "" : String(CFG.businessName || "").trim();
+  const resolvedNama = htmlDefaults?.nama ? htmlDefaults.nama : (businessName || mergedSample.nama);
+  const sampleProduk = Array.isArray(mergedSample.produk) && mergedSample.produk.length
+    ? mergedSample.produk
+    : sample.produk;
   return {
     ...base,
-    ...sample,
-    nama: businessName || sample.nama,
+    ...mergedSample,
+    nama: resolvedNama,
     template: t.id,
     variant: !!t.variant,
     brand: t.brand || base.brand,
-    produk: sample.produk.map((p) => normalizeProduct(p)),
+    produk: sampleProduk.map((p) => normalizeProduct(p)),
   };
 }
 
@@ -380,7 +454,7 @@ function renderGallery() {
 
   grid.innerHTML = list
     .map((t) => {
-      const html = t.render(defaultsFor(t));
+      const html = t.render(defaultsFor(t, { forTemplateSample: true }));
       return `<article class="card" data-id="${t.id}" data-cat="${t.cat}">
         <div class="thumb">
           ${t.badge ? `<span class="thumb-badge ${t.badge === "Populer" ? "hot" : ""}">${t.badge}</span>` : ""}
@@ -432,42 +506,45 @@ function applyGalleryFilter(cat = "all") {
 }
 
 /* ---------------- form ---------------- */
-const groupDefs = (t) => [
-  {
-    key: "identitas",
-    title: "Identitas usaha",
-    note: "Wajib",
-    fields: [
-      { k: "nama", label: "Nama usaha", type: "text", ph: "Contoh: Dapur Bu Sari" },
-      { k: "tagline", label: "Tagline", type: "text", ph: "Satu kalimat singkat yang menjual" },
-      { k: "kategori", label: "Label kecil di atas judul", type: "text", ph: "Contoh: Kuliner rumahan" },
-      { k: "deskripsi", label: "Deskripsi usaha", type: "textarea", ph: "Ceritakan apa yang kamu jual dan kenapa orang harus memilihmu." },
-    ],
-  },
-  {
-    key: "visual",
-    title: "Foto & warna",
-    note: "Tampilan",
-    fields: [],
-  },
-  {
-    key: "produk",
-    title: (t) => t.productLabel || "Produk",
-    note: "Bebas",
-    fields: [],
-  },
-  {
-    key: "kontak",
-    title: "Kontak & lokasi",
-    note: "Wajib",
-    fields: [
-      { k: "wa", label: "Nomor WhatsApp", type: "text", ph: "0812xxxxxxx" },
-      { k: "ig", label: "Instagram", type: "text", ph: "tanpa @" },
-      { k: "alamat", label: "Alamat / area layanan", type: "text", ph: "Jl. ... atau nama kota" },
-      { k: "jam", label: "Jam buka / info tambahan", type: "text", ph: "Setiap hari, 08.00 – 21.00" },
-    ],
-  },
-];
+const groupDefs = (t) => {
+  const sample = defaultsFor(t, { forTemplateSample: true });
+  return [
+    {
+      key: "identitas",
+      title: "Identitas usaha",
+      note: "Wajib",
+      fields: [
+        { k: "nama", label: "Nama usaha", type: "text", ph: sample.nama ? `Contoh: ${sample.nama}` : "Contoh: Nama usaha kamu" },
+        { k: "tagline", label: "Tagline", type: "text", ph: sample.tagline || "Satu kalimat singkat yang menjual" },
+        { k: "kategori", label: "Label kecil di atas judul", type: "text", ph: sample.kategori ? `Contoh: ${sample.kategori}` : "Contoh: Kategori usaha" },
+        { k: "deskripsi", label: "Deskripsi usaha", type: "textarea", ph: sample.deskripsi || "Ceritakan apa yang kamu jual dan kenapa orang harus memilihmu." },
+      ],
+    },
+    {
+      key: "visual",
+      title: "Foto & warna",
+      note: "Tampilan",
+      fields: [],
+    },
+    {
+      key: "produk",
+      title: (tpl) => tpl.productLabel || "Produk",
+      note: "Bebas",
+      fields: [],
+    },
+    {
+      key: "kontak",
+      title: "Kontak & lokasi",
+      note: "Wajib",
+      fields: [
+        { k: "wa", label: "Nomor WhatsApp", type: "text", ph: sample.wa || "0812xxxxxxx" },
+        { k: "ig", label: "Instagram", type: "text", ph: sample.ig || "tanpa @" },
+        { k: "alamat", label: "Alamat / area layanan", type: "text", ph: sample.alamat || "Jl. ... atau nama kota" },
+        { k: "jam", label: "Jam buka / info tambahan", type: "text", ph: sample.jam || "Setiap hari, 08.00 – 21.00" },
+      ],
+    },
+  ];
+};
 
 function buildForm(t) {
   const form = $("#form");
@@ -490,8 +567,8 @@ function buildForm(t) {
           const v = state[f.k] || "";
           const input =
             f.type === "textarea"
-              ? `<textarea class="input" data-k="${f.k}" placeholder="${f.ph}">${esc(v)}</textarea>`
-              : `<input class="input" data-k="${f.k}" value="${esc(v)}" placeholder="${f.ph}">`;
+              ? `<textarea class="input" data-k="${f.k}" placeholder="${esc(f.ph)}">${esc(v)}</textarea>`
+              : `<input class="input" data-k="${f.k}" value="${esc(v)}" placeholder="${esc(f.ph)}">`;
           return `<div class="field"><label>${f.label}</label>${input}${f.hint ? `<div class="hint">${f.hint}</div>` : ""}</div>`;
         })
         .join("");
@@ -1018,17 +1095,32 @@ async function openEditor(id, fromGallery = false) {
   const fresh = defaultsFor(activeTpl);
 
   if (carried) {
-    const keep = ["nama", "tagline", "kategori", "deskripsi", "heroImg", "heroName", "heroSize", "wa", "ig", "alamat", "jam", "brand"];
+    const prevTpl = TEMPLATES.find((x) => x.id === existing?.template_id) || null;
+    const prevDefaults = prevTpl ? defaultsFor(prevTpl, { forTemplateSample: true }) : null;
+    const textKeys = ["nama", "tagline", "kategori", "deskripsi", "wa", "ig", "alamat", "jam"];
+    const mediaKeys = ["heroImg", "heroName", "heroSize"];
     const merged = { ...fresh };
-    keep.forEach((k) => {
-      if (carried[k] !== undefined && String(carried[k]).trim()) merged[k] = carried[k];
+
+    textKeys.forEach((k) => {
+      if (!isUntouchedField(k, carried[k], prevDefaults)) {
+        merged[k] = carried[k];
+      }
     });
-    merged.produk = Array.isArray(carried.produk) && carried.produk.length
+    mediaKeys.forEach((k) => {
+      if (carried[k] !== undefined && String(carried[k]).trim()) {
+        merged[k] = carried[k];
+      }
+    });
+
+    const carriedBrand = normalizeHex(carried.brand, "");
+    const prevBrand = normalizeHex(prevTpl?.brand || prevDefaults?.brand, "");
+    merged.brand = carriedBrand && carriedBrand !== prevBrand ? carriedBrand : fresh.brand;
+
+    merged.produk = !isUntouchedProducts(carried.produk, prevDefaults)
       ? carried.produk.map((p) => normalizeProduct(p))
-      : [normalizeProduct({})];
+      : fresh.produk.map((p) => normalizeProduct(p));
     merged.template = tpl.id;
     merged.variant = !!tpl.variant;
-    merged.brand = normalizeHex(merged.brand, fresh.brand);
     state = merged;
   } else if (existing && existing.template_id === tpl.id) {
     state = normalizeContent(existing.content, activeTpl);

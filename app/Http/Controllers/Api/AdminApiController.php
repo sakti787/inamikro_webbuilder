@@ -7,6 +7,7 @@ use App\Http\Requests\Api\ReviseSiteRequest;
 use App\Http\Requests\Api\SaveAdminContactRequest;
 use App\Http\Requests\Api\SaveAdminNoteRequest;
 use App\Http\Requests\Api\SaveSiteRequest;
+use App\Http\Requests\Api\SaveTemplateRequest;
 use App\Http\Requests\Api\ToggleAutoApproveRequest;
 use App\Http\Requests\Api\ToggleTemplateRequest;
 use App\Models\AdminLog;
@@ -272,37 +273,223 @@ class AdminApiController extends Controller
     }
 
     /**
-     * Activate or deactivate one of the 8 Studio templates and record an activity log.
+     * Activate or deactivate a Studio template and record an activity log.
      */
     public function toggleTemplate(ToggleTemplateRequest $request, string $templateId): JsonResponse
     {
         $validated = $request->validated();
         $resolvedTemplateId = (string) $validated['template_id'];
         $isActive = (bool) $validated['is_active'];
-        $templateName = self::TEMPLATE_NAMES[$resolvedTemplateId] ?? $resolvedTemplateId;
+        $existing = TemplateSetting::findEffective($resolvedTemplateId);
+        $templateName = (string) ($existing['name'] ?? self::TEMPLATE_NAMES[$resolvedTemplateId] ?? $resolvedTemplateId);
         /** @var User $admin */
         $admin = $request->user();
 
         DB::transaction(function () use ($resolvedTemplateId, $isActive, $templateName, $admin): void {
             TemplateSetting::query()->updateOrCreate(
                 ['template_id' => $resolvedTemplateId],
-                ['is_active' => $isActive],
+                ['is_active' => $isActive, 'is_deleted' => false],
             );
 
             AdminLog::create([
                 'actor_id' => $admin->id,
                 'title' => $isActive ? 'Template diaktifkan' : 'Template dinonaktifkan',
                 'description' => $templateName.' '.($isActive ? 'kini aktif dipakai UMKM.' : 'tidak lagi dipakai UMKM.'),
-                'who' => $templateName,
+                'who' => mb_substr($templateName, 0, 150),
                 'kind' => 'template',
             ]);
         });
 
         return response()->json([
-            'template' => [
+            'template' => TemplateSetting::findEffective($resolvedTemplateId) ?? [
                 'template_id' => $resolvedTemplateId,
                 'is_active' => $isActive,
             ],
+            'templates' => TemplateSetting::allWithDefaults(),
+            'logs' => self::recentLogsPayload(),
+        ]);
+    }
+
+    /**
+     * Create a new Studio template configuration and record an activity log.
+     */
+    public function storeTemplate(SaveTemplateRequest $request): JsonResponse
+    {
+        $validated = $request->validated();
+        $templateId = TemplateSetting::generateUniqueTemplateId((string) $validated['name']);
+        $name = (string) $validated['name'];
+        $category = (string) $validated['category'];
+        $layout = isset($validated['layout']) && $validated['layout'] !== ''
+            ? (string) $validated['layout']
+            : match ($category) {
+                'fashion' => 'butik',
+                'jasa' => 'jasa',
+                'retail' => 'toko',
+                default => 'warung',
+            };
+        $isActive = array_key_exists('is_active', $validated) ? (bool) $validated['is_active'] : true;
+        $rawCustomHtml = isset($validated['custom_html']) ? (string) $validated['custom_html'] : '';
+        $customHtml = trim($rawCustomHtml) !== '' ? $rawCustomHtml : null;
+        /** @var User $admin */
+        $admin = $request->user();
+
+        DB::transaction(function () use ($templateId, $validated, $name, $category, $layout, $isActive, $customHtml, $admin): void {
+            TemplateSetting::query()->create([
+                'template_id' => $templateId,
+                'name' => $name,
+                'category' => $category,
+                'layout' => $layout,
+                'variant' => (bool) ($validated['variant'] ?? false),
+                'blurb' => (string) $validated['blurb'],
+                'tag1' => trim((string) ($validated['tag1'] ?? '')) ?: 'Katalog',
+                'tag2' => trim((string) ($validated['tag2'] ?? '')) ?: '1 halaman',
+                'badge' => trim((string) ($validated['badge'] ?? '')),
+                'brand_color' => (string) $validated['brand_color'],
+                'product_label' => trim((string) ($validated['product_label'] ?? '')) ?: 'Produk',
+                'custom_html' => $customHtml,
+                'is_active' => $isActive,
+                'is_deleted' => false,
+            ]);
+
+            AdminLog::create([
+                'actor_id' => $admin->id,
+                'title' => 'Template ditambahkan',
+                'description' => "Template baru {$name} ({$validated['category']}) ditambahkan.",
+                'who' => mb_substr($name, 0, 150),
+                'kind' => 'template',
+            ]);
+        });
+
+        return response()->json([
+            'template' => TemplateSetting::findEffective($templateId),
+            'templates' => TemplateSetting::allWithDefaults(),
+            'logs' => self::recentLogsPayload(),
+        ], 201);
+    }
+
+    /**
+     * Update metadata for an existing built-in or custom Studio template.
+     */
+    public function updateTemplate(SaveTemplateRequest $request, string $templateId): JsonResponse
+    {
+        $existing = TemplateSetting::findEffective($templateId);
+
+        if ($existing === null) {
+            throw ValidationException::withMessages([
+                'template_id' => ['Template yang dipilih tidak valid.'],
+            ]);
+        }
+
+        $validated = $request->validated();
+        $name = (string) $validated['name'];
+        $category = (string) $validated['category'];
+        $layout = isset($validated['layout']) && $validated['layout'] !== ''
+            ? (string) $validated['layout']
+            : (string) $existing['layout'];
+        $variant = array_key_exists('variant', $validated)
+            ? (bool) $validated['variant']
+            : (bool) $existing['variant'];
+        $isActive = array_key_exists('is_active', $validated)
+            ? (bool) $validated['is_active']
+            : (bool) $existing['is_active'];
+        $customHtml = array_key_exists('custom_html', $validated)
+            ? (trim((string) ($validated['custom_html'] ?? '')) !== '' ? (string) $validated['custom_html'] : null)
+            : $existing['custom_html'];
+        /** @var User $admin */
+        $admin = $request->user();
+
+        DB::transaction(function () use ($templateId, $validated, $name, $category, $layout, $variant, $isActive, $customHtml, $admin): void {
+            TemplateSetting::query()->updateOrCreate(
+                ['template_id' => $templateId],
+                [
+                    'name' => $name,
+                    'category' => $category,
+                    'layout' => $layout,
+                    'variant' => $variant,
+                    'blurb' => (string) $validated['blurb'],
+                    'tag1' => trim((string) ($validated['tag1'] ?? '')) ?: 'Katalog',
+                    'tag2' => trim((string) ($validated['tag2'] ?? '')) ?: '1 halaman',
+                    'badge' => trim((string) ($validated['badge'] ?? '')),
+                    'brand_color' => (string) $validated['brand_color'],
+                    'product_label' => trim((string) ($validated['product_label'] ?? '')) ?: 'Produk',
+                    'custom_html' => $customHtml,
+                    'is_active' => $isActive,
+                    'is_deleted' => false,
+                ],
+            );
+
+            AdminLog::create([
+                'actor_id' => $admin->id,
+                'title' => 'Template diperbarui',
+                'description' => "Pengaturan template {$name} ({$validated['category']}) diperbarui.",
+                'who' => mb_substr($name, 0, 150),
+                'kind' => 'template',
+            ]);
+        });
+
+        return response()->json([
+            'template' => TemplateSetting::findEffective($templateId),
+            'templates' => TemplateSetting::allWithDefaults(),
+            'logs' => self::recentLogsPayload(),
+        ]);
+    }
+
+    /**
+     * Delete an unused Studio template (soft-deleting built-ins or removing custom rows).
+     */
+    public function destroyTemplate(Request $request, string $templateId): JsonResponse
+    {
+        $existing = TemplateSetting::findEffective($templateId);
+
+        if ($existing === null) {
+            throw ValidationException::withMessages([
+                'template_id' => ['Template yang dipilih tidak valid.'],
+            ]);
+        }
+
+        if (count(TemplateSetting::validTemplateIds()) <= 1) {
+            throw ValidationException::withMessages([
+                'template_id' => ['Minimal harus tersisa satu template di sistem.'],
+            ]);
+        }
+
+        $usageCount = Site::query()->where('template_id', $templateId)->count();
+
+        if ($usageCount > 0) {
+            throw ValidationException::withMessages([
+                'template_id' => ["Template masih digunakan oleh {$usageCount} situs UMKM. Nonaktifkan saja bila tidak ingin dipakai UMKM baru."],
+            ]);
+        }
+
+        $name = (string) $existing['name'];
+        /** @var User $admin */
+        $admin = $request->user();
+
+        DB::transaction(function () use ($templateId, $name, $admin): void {
+            if (TemplateSetting::isBuiltIn($templateId)) {
+                TemplateSetting::query()->updateOrCreate(
+                    ['template_id' => $templateId],
+                    [
+                        'is_active' => false,
+                        'is_deleted' => true,
+                    ],
+                );
+            } else {
+                TemplateSetting::query()->where('template_id', $templateId)->delete();
+            }
+
+            AdminLog::create([
+                'actor_id' => $admin->id,
+                'title' => 'Template dihapus',
+                'description' => "Template {$name} dihapus dari daftar template.",
+                'who' => mb_substr($name, 0, 150),
+                'kind' => 'template',
+            ]);
+        });
+
+        return response()->json([
+            'deleted' => true,
+            'template_id' => $templateId,
             'templates' => TemplateSetting::allWithDefaults(),
             'logs' => self::recentLogsPayload(),
         ]);

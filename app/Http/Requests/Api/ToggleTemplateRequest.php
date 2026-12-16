@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Api;
 
+use App\Models\TemplateSetting;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -37,7 +38,7 @@ class ToggleTemplateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'template_id' => ['required', 'string', Rule::in(SaveSiteRequest::ALLOWED_TEMPLATES)],
+            'template_id' => ['required', 'string', Rule::in(TemplateSetting::validTemplateIds())],
             'is_active' => ['required', 'boolean'],
         ];
     }

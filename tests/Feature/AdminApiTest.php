@@ -703,4 +703,121 @@ class AdminApiTest extends TestCase
             $this->assertSame($expectedWho, $log->who);
         }
     }
+
+    public function test_admin_can_create_edit_and_delete_templates_and_umkm_can_use_custom_template(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $umkm = User::factory()->create([
+            'role' => 'umkm',
+            'business_name' => 'Kopi Senja Nusantara',
+            'slug' => 'kopi-senja-nusantara',
+        ]);
+
+        // Authorization checks for guests and UMKM on template CRUD
+        $this->postJson('/api/admin/templates', [])->assertUnauthorized();
+        $this->actingAs($umkm)->postJson('/api/admin/templates', [])->assertForbidden();
+        $this->actingAs($umkm)->putJson('/api/admin/templates/warung', [])->assertForbidden();
+        $this->actingAs($umkm)->deleteJson('/api/admin/templates/warung')->assertForbidden();
+
+        // 1. Create a new custom template without needing layout or variant fields
+        $createRes = $this->actingAs($admin)->postJson('/api/admin/templates', [
+            'name' => 'Kopi Senja',
+            'category' => 'kuliner',
+            'brand_color' => '#92400e',
+            'product_label' => 'Minuman',
+            'tag1' => 'Kopi',
+            'tag2' => 'Kedai',
+            'badge' => 'Spesial',
+            'blurb' => 'Cocok untuk kedai kopi dan kafe kekinian.',
+        ]);
+
+        $createRes->assertCreated();
+        $createRes->assertJsonPath('template.template_id', 'kopi-senja');
+        $createRes->assertJsonPath('template.name', 'Kopi Senja');
+        $createRes->assertJsonPath('template.brand_color', '#92400e');
+        $createRes->assertJsonPath('template.is_active', true);
+        $createRes->assertJsonPath('logs.0.title', 'Template ditambahkan');
+        $createRes->assertJsonCount(9, 'templates');
+
+        // UMKM can save a draft using the newly created custom template
+        $umkmSave = $this->actingAs($umkm)->putJson('/api/site', [
+            'template_id' => 'kopi-senja',
+            'brand_color' => '#92400e',
+            'content' => $this->completeContent(['template' => 'kopi-senja', 'nama' => 'Kopi Senja Nusantara']),
+            'rendered_html' => '<!doctype html><html><body><h1>Kopi Senja Nusantara</h1></body></html>',
+        ]);
+        $umkmSave->assertOk();
+        $umkmSave->assertJsonPath('site.template_id', 'kopi-senja');
+
+        // 2. Edit the custom template including custom_html
+        $customHtml = '<!doctype html><html lang="id"><head><meta charset="utf-8"><title>{{nama}}</title></head><body><h1>{{nama}}</h1><p>{{tagline}}</p><div>{{produk_html}}</div></body></html>';
+        $editRes = $this->actingAs($admin)->putJson('/api/admin/templates/kopi-senja', [
+            'name' => 'Kopi Senja Premium',
+            'category' => 'kuliner',
+            'layout' => 'warung',
+            'variant' => false,
+            'brand_color' => '#b45309',
+            'product_label' => 'Menu Kopi',
+            'tag1' => 'Kafe',
+            'tag2' => 'Modern',
+            'badge' => 'Favorit',
+            'blurb' => 'Deskripsi terbaru untuk kafe modern.',
+            'custom_html' => $customHtml,
+        ]);
+        $editRes->assertOk();
+        $editRes->assertJsonPath('template.name', 'Kopi Senja Premium');
+        $editRes->assertJsonPath('template.brand_color', '#b45309');
+        $editRes->assertJsonPath('template.custom_html', $customHtml);
+        $editRes->assertJsonPath('logs.0.title', 'Template diperbarui');
+        $this->assertDatabaseHas('template_settings', [
+            'template_id' => 'kopi-senja',
+            'custom_html' => $customHtml,
+        ]);
+
+        // Studio page receives custom_html in INAWEB_CONFIG.templates
+        $studioRes = $this->actingAs($umkm)->get(route('studio'));
+        $studioRes->assertOk();
+        $this->assertStringContainsString('Kopi Senja Premium', (string) $studioRes->getContent());
+
+        // Reset custom_html back to null (default layout)
+        $resetHtmlRes = $this->actingAs($admin)->putJson('/api/admin/templates/kopi-senja', [
+            'name' => 'Kopi Senja Premium',
+            'category' => 'kuliner',
+            'layout' => 'warung',
+            'variant' => false,
+            'brand_color' => '#b45309',
+            'product_label' => 'Menu Kopi',
+            'tag1' => 'Kafe',
+            'tag2' => 'Modern',
+            'badge' => 'Favorit',
+            'blurb' => 'Deskripsi terbaru untuk kafe modern.',
+            'custom_html' => null,
+        ]);
+        $resetHtmlRes->assertOk();
+        $resetHtmlRes->assertJsonPath('template.custom_html', null);
+
+        // 3. Cannot delete a template that is currently used by a UMKM site
+        $blockedDelete = $this->actingAs($admin)->deleteJson('/api/admin/templates/kopi-senja');
+        $blockedDelete->assertUnprocessable();
+        $blockedDelete->assertJsonValidationErrors(['template_id']);
+
+        // 4. Can delete an unused built-in template (soft-deleted) and an unused custom template
+        $deleteBuiltIn = $this->actingAs($admin)->deleteJson('/api/admin/templates/toko-2');
+        $deleteBuiltIn->assertOk();
+        $deleteBuiltIn->assertJsonPath('deleted', true);
+        $deleteBuiltIn->assertJsonPath('logs.0.title', 'Template dihapus');
+        $this->assertNotContains('toko-2', TemplateSetting::validTemplateIds());
+        $this->assertDatabaseHas('template_settings', [
+            'template_id' => 'toko-2',
+            'is_deleted' => true,
+            'is_active' => false,
+        ]);
+
+        // After UMKM switches away from kopi-senja, admin can delete custom template permanently
+        $this->actingAs($umkm)->deleteJson('/api/site')->assertOk();
+        $deleteCustom = $this->actingAs($admin)->deleteJson('/api/admin/templates/kopi-senja');
+        $deleteCustom->assertOk();
+        $this->assertDatabaseMissing('template_settings', ['template_id' => 'kopi-senja']);
+        $this->assertNotContains('kopi-senja', TemplateSetting::validTemplateIds());
+    }
 }

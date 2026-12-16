@@ -70,6 +70,7 @@
   /* ---------------- state ---------------- */
   const DB = {
     umkm: [],
+    templates: [],
     tplActive: {},
     settings: {
       auto_approve: false,
@@ -86,15 +87,23 @@
   let logFetchSeq = 0;
 
   const getTemplates = () => {
+    if (Array.isArray(DB.templates) && DB.templates.length) return DB.templates;
     if (Array.isArray(globalThis.TEMPLATES)) return globalThis.TEMPLATES;
     if (typeof TEMPLATES !== "undefined" && Array.isArray(TEMPLATES)) return TEMPLATES;
     return [];
   };
 
   function syncTemplates(list) {
+    const hydrated = Array.isArray(list) && list.length && typeof globalThis.hydrateTemplates === "function"
+      ? globalThis.hydrateTemplates(list)
+      : (Array.isArray(globalThis.TEMPLATES) ? globalThis.TEMPLATES : []);
+    DB.templates = hydrated;
+    if (Array.isArray(globalThis.TEMPLATES) && hydrated.length) {
+      globalThis.TEMPLATES.splice(0, globalThis.TEMPLATES.length, ...hydrated);
+    }
     const map = {};
-    getTemplates().forEach((t) => {
-      map[t.id] = true;
+    hydrated.forEach((t) => {
+      map[t.id] = t.is_active !== undefined ? !!t.is_active : true;
     });
     if (Array.isArray(list)) {
       list.forEach((item) => {
@@ -335,26 +344,52 @@
 
   /* ---------------- render: template ---------------- */
   function renderTplAdmin() {
-    $("#tplAdminGrid").innerHTML = getTemplates().map((t) => {
+    const templates = getTemplates();
+    $("#tplAdminGrid").innerHTML = templates.map((t) => {
       const active = !!DB.tplActive[t.id];
+      const usedCount = Number(t.usage_count || 0);
+      const canDelete = usedCount === 0 && templates.length > 1;
+      const deleteTitle = usedCount > 0
+        ? `Sedang dipakai oleh ${usedCount} situs UMKM`
+        : templates.length <= 1
+          ? "Minimal harus tersisa satu template"
+          : "Hapus template";
+      const statusNote = usedCount > 0
+        ? `${active ? "Aktif" : "Nonaktif"} · ${usedCount} UMKM`
+        : (active ? "Aktif dipakai UMKM" : "Nonaktif");
       return `
       <div class="tpl-card">
-        <div class="tpl-top"><div><h3>${h(t.name)}</h3><small>${h(t.cat)}</small></div>
+        <div class="tpl-top">
+          <div>
+            <div class="tpl-title-row">
+              <span class="tpl-swatch" style="background:${h(t.brand || "#dc2626")}"></span>
+              <h3>${h(t.name)}</h3>
+              ${t.badge ? `<span class="tpl-badge">${h(t.badge)}</span>` : ""}
+              ${t.custom_html ? `<span class="tpl-badge tpl-badge-html">HTML Kustom</span>` : ""}
+            </div>
+            <small>${h(t.cat)}</small>
+          </div>
           <label class="toggle"><input type="checkbox" data-tpl="${h(t.id)}" ${active ? "checked" : ""}><span class="track"></span></label>
         </div>
         <p>${h(t.blurb)}</p>
-        <div class="tpl-foot"><small>${active ? "Aktif dipakai UMKM" : "Nonaktif"}</small><small>${h(t.tag1)} · ${h(t.tag2)}</small></div>
+        <div class="tpl-foot"><small>${h(statusNote)}</small><small>${h(t.tag1)} · ${h(t.tag2)}</small></div>
+        <div class="tpl-actions">
+          <button class="btn btn-outline" type="button" data-edit-tpl="${h(t.id)}">Edit</button>
+          <button class="btn btn-outline" type="button" data-code-tpl="${h(t.id)}">Kode HTML</button>
+          <button class="btn btn-danger" type="button" data-del-tpl="${h(t.id)}" ${canDelete ? "" : "disabled"} title="${h(deleteTitle)}">Hapus</button>
+        </div>
       </div>`;
     }).join("");
   }
 
   /* ---------------- render: statistik ---------------- */
   function renderStats() {
+    const totalTemplates = getTemplates().length;
     $("#statBody").innerHTML = [
       { k: "Total UMKM", v: DB.umkm.length, s: "akun terdaftar", cls: "" },
       { k: "Situs tayang", v: count("Tayang"), s: "publik", cls: "ok" },
       { k: "Antrean", v: count("Menunggu"), s: "menunggu verifikasi", cls: "hot" },
-      { k: "Template aktif", v: Object.values(DB.tplActive).filter(Boolean).length, s: "dari 8 template", cls: "warn" },
+      { k: "Template aktif", v: Object.values(DB.tplActive).filter(Boolean).length, s: `dari ${totalTemplates} template`, cls: "warn" },
     ].map((x) => `<div class="stat ${x.cls}"><div class="k">${x.k}</div><div class="v">${x.v}</div><div class="s">${x.s}</div></div>`).join("");
 
     const cats = {};
@@ -362,7 +397,7 @@
       const c = TEMPLATE_BY_ID(u.state?.template).cat;
       cats[c] = (cats[c] || 0) + 1;
     });
-    const keys = Object.keys(cats);
+    const keys = Object.keys(cats).sort((a, b) => cats[b] - cats[a]);
     const total = keys.reduce((a, k) => a + cats[k], 0);
     const palette = { kuliner: "#dc2626", fashion: "#7c3aed", jasa: "#2563eb", retail: "#0d9488" };
     const cap = (k) => String(k).charAt(0).toUpperCase() + String(k).slice(1);
@@ -370,25 +405,45 @@
       $("#statBars").innerHTML = `<p class="muted pad" style="font-size:13px">Belum ada situs tayang.</p>`;
       return;
     }
-    let acc = 0;
-    const stops = keys.map((k) => {
-      const from = (acc / total) * 100;
-      acc += cats[k];
-      const to = (acc / total) * 100;
-      return `${palette[k] || "#94a3b8"} ${from.toFixed(2)}% ${to.toFixed(2)}%`;
-    }).join(",");
+    const maxVal = Math.max(...keys.map((k) => cats[k]), 1);
+    const step = maxVal <= 4 ? 1 : Math.ceil(maxVal / 4);
+    const axisMax = maxVal <= 4 ? maxVal : step * 4;
+    const ticks = [];
+    for (let v = axisMax; v >= 0; v -= step) ticks.push(v);
+
     $("#statBars").innerHTML = `
-      <div class="chart-wrap">
-        <div class="donut" style="background:conic-gradient(${stops})" role="img" aria-label="Diagram kategori situs tayang">
-          <div class="donut-core"><b>${total}</b><span>situs tayang</span></div>
-        </div>
-        <div class="chart-legend">${keys.map((k) => `
-          <div class="legend-row">
-            <span class="legend-dot" style="background:${palette[k] || "#94a3b8"}"></span>
-            <span class="legend-name">${h(cap(k))}</span>
-            <span class="legend-val">${cats[k]}</span>
-            <span class="legend-pct">${Math.round((cats[k] / total) * 100)}%</span>
-          </div>`).join("")}
+      <div class="bar-chart-wrap" role="img" aria-label="Diagram batang kategori situs tayang">
+        <div class="bar-chart-meta">Total <b>${total}</b> situs tayang</div>
+        <div class="bar-chart">
+          <div class="bar-yaxis" aria-hidden="true">
+            ${ticks.map((t) => `<span>${t}</span>`).join("")}
+          </div>
+          <div class="bar-plot">
+            <div class="bar-grid" aria-hidden="true">
+              ${ticks.map(() => `<i></i>`).join("")}
+            </div>
+            <div class="bar-cols">
+              ${keys.map((k) => {
+                const val = cats[k];
+                const pct = Math.round((val / total) * 100);
+                const heightPct = (val / axisMax) * 100;
+                const color = palette[k] || "#94a3b8";
+                return `
+                  <div class="bar-col">
+                    <div class="bar-track">
+                      <div class="bar-stack" style="height:${heightPct.toFixed(2)}%">
+                        <span class="bar-val"><b>${val}</b><small>${pct}%</small></span>
+                        <div class="bar-fill" style="background:${color}" title="${h(cap(k))}: ${val} situs (${pct}%)"></div>
+                      </div>
+                    </div>
+                    <div class="bar-label">
+                      <span class="bar-dot" style="background:${color}"></span>
+                      <span>${h(cap(k))}</span>
+                    </div>
+                  </div>`;
+              }).join("")}
+            </div>
+          </div>
         </div>
       </div>`;
   }
@@ -670,6 +725,400 @@
     }
   });
 
+  /* tambah, edit, kode HTML, hapus template */
+  let editingTemplateId = null;
+  let editingTemplateMeta = null;
+  let deletingTemplateId = null;
+  let tplHtmlDirty = false;
+  let tplHtmlHasCustom = false;
+  let tplPreviewTimer = null;
+
+  const CATEGORY_DEFAULTS = {
+    kuliner: { layout: "warung", brand: "#dc2626", productLabel: "Menu", tag1: "Menu", tag2: "1 halaman" },
+    fashion: { layout: "butik", brand: "#0f172a", productLabel: "Produk", tag1: "Katalog", tag2: "1 halaman" },
+    jasa: { layout: "jasa", brand: "#2563eb", productLabel: "Layanan", tag1: "Layanan", tag2: "Paket harga" },
+    retail: { layout: "toko", brand: "#0d9488", productLabel: "Produk", tag1: "Katalog", tag2: "Info toko" },
+  };
+
+  function currentLayoutKey() {
+    if (editingTemplateMeta?.layout) return editingTemplateMeta.layout;
+    const cat = $("#tplCategory")?.value || "kuliner";
+    return (CATEGORY_DEFAULTS[cat] || CATEGORY_DEFAULTS.kuliner).layout;
+  }
+
+  function sampleStateForPreview() {
+    const brand = /^#[0-9a-fA-F]{6}$/.test($("#tplBrandHex").value.trim()) ? $("#tplBrandHex").value.trim() : "#dc2626";
+    const htmlCode = $("#tplHtml")?.value || "";
+    const extracted = typeof globalThis.extractCustomHtmlDefaults === "function"
+      ? globalThis.extractCustomHtmlDefaults({ custom_html: htmlCode })
+      : null;
+    const base = {
+      nama: $("#tplName").value.trim() || extracted?.nama || "Usaha Contoh INAmikro",
+      tagline: extracted?.tagline || "Produk dan layanan terbaik untuk pelanggan setiap hari",
+      kategori: extracted?.kategori || $("#tplCategory").value || "kuliner",
+      deskripsi: extracted?.deskripsi || $("#tplBlurb").value.trim() || "Menyediakan produk pilihan berkualitas dengan pelayanan ramah dan cepat.",
+      brand,
+      variant: !!editingTemplateMeta?.variant,
+      wa: extracted?.wa || "081234567890",
+      ig: extracted?.ig || "usahacontoh",
+      alamat: extracted?.alamat || "Jl. Merdeka No. 10, Jakarta",
+      jam: extracted?.jam || "Setiap hari, 08.00 – 21.00",
+      heroImg: "",
+      produk: extracted?.produk?.length
+        ? extracted.produk
+        : [
+            { nama: "Produk Unggulan 1", harga: "25000", ket: "Pilihan favorit pelanggan", img: "" },
+            { nama: "Paket Hemat 2", harga: "45000", ket: "Lebih hemat untuk keluarga", img: "" },
+            { nama: "Spesial Hari Ini", harga: "35000", ket: "Dibuat segar setiap pagi", img: "" },
+          ],
+    };
+    return base;
+  }
+
+  function updateTplHtmlStateBadge() {
+    const el = $("#tplHtmlState");
+    if (!el) return;
+    const isCustom = tplHtmlHasCustom || tplHtmlDirty;
+    el.textContent = isCustom ? "HTML Kustom" : (editingTemplateId ? "HTML Bawaan" : "Belum diisi");
+    el.classList.toggle("is-custom", isCustom);
+  }
+
+  let tplPreviewRaf = 0;
+
+  function buildTplPreviewDoc() {
+    const htmlCode = $("#tplHtml").value;
+    if (!htmlCode.trim()) {
+      return `<!doctype html><html lang="id"><body style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;color:#64748b;background:#f8fafc;text-align:center;padding:24px"><div><b style="color:#0f172a;display:block;margin-bottom:6px">Belum ada kode HTML</b><span style="font-size:13px">Paste kode HTML template baru Anda di sebelah kiri, atau klik <b>Muat HTML starter</b>.</span></div></body></html>`;
+    }
+    const layout = currentLayoutKey();
+    const sample = sampleStateForPreview();
+    let rendered = htmlCode;
+    try {
+      if (typeof globalThis.renderCustomHtml === "function") {
+        rendered = globalThis.renderCustomHtml(htmlCode, sample, layout);
+      }
+    } catch (err) {
+      rendered = `<!doctype html><html lang="id"><body style="font-family:system-ui,sans-serif;padding:24px;color:#991b1b"><b>Gagal merender pratinjau:</b><pre>${h(err?.message || String(err))}</pre></body></html>`;
+    }
+    /* Strip render-blocking external Google Fonts links in live preview so iframe paints instantly even offline */
+    return rendered.replace(/<link\b[^>]*fonts\.googleapis\.com[^>]*>/gi, "");
+  }
+
+  function refreshTplHtmlPreview() {
+    const wrap = $("#tplHtmlPreviewWrap");
+    if (!wrap || $("#tplModal").hidden || $("#tplPaneHtml").hidden) return;
+    cancelAnimationFrame(tplPreviewRaf);
+    tplPreviewRaf = requestAnimationFrame(() => {
+      if ($("#tplModal").hidden || $("#tplPaneHtml").hidden) return;
+      const docHtml = buildTplPreviewDoc();
+      const freshFrame = document.createElement("iframe");
+      freshFrame.id = "tplHtmlPreview";
+      freshFrame.className = "tpl-preview-frame";
+      freshFrame.setAttribute("sandbox", "allow-scripts");
+      freshFrame.title = "Pratinjau kode HTML template";
+      freshFrame.srcdoc = docHtml;
+      wrap.replaceChildren(freshFrame);
+    });
+  }
+
+  function scheduleTplHtmlPreview() {
+    clearTimeout(tplPreviewTimer);
+    tplPreviewTimer = setTimeout(refreshTplHtmlPreview, 240);
+  }
+
+  function setTplPreviewViewport(mode) {
+    const isMobile = mode === "mobile";
+    $("#tplPreviewStage")?.classList.toggle("is-mobile", isMobile);
+    $$("#tplPreviewViewport [data-tpl-vp]").forEach((b) => {
+      b.classList.toggle("is-active", b.dataset.tplVp === (isMobile ? "mobile" : "desktop"));
+    });
+  }
+
+  function setTplModalTab(tab) {
+    const isHtml = tab === "html";
+    $("#tplPaneInfo").hidden = isHtml;
+    $("#tplPaneHtml").hidden = !isHtml;
+    $("#tplModalDialog").classList.toggle("is-wide", isHtml);
+    const footNote = $("#tplModalFootNote");
+    if (footNote) footNote.hidden = !isHtml;
+    $$("#tplTabs .tpl-tab").forEach((b) => {
+      const active = b.dataset.tplTab === tab;
+      b.classList.toggle("is-active", active);
+      b.setAttribute("aria-selected", String(active));
+    });
+    if (isHtml) {
+      refreshTplHtmlPreview();
+    }
+  }
+
+  function loadDefaultHtmlIntoEditor() {
+    if (typeof globalThis.getDefaultTemplateHtml !== "function") return;
+    const html = globalThis.getDefaultTemplateHtml({
+      layout: currentLayoutKey(),
+      variant: !!editingTemplateMeta?.variant,
+    });
+    $("#tplHtml").value = html;
+  }
+
+  function openTplModal(tpl, initialTab = "info") {
+    editingTemplateId = tpl ? tpl.id : null;
+    editingTemplateMeta = tpl || null;
+    tplHtmlHasCustom = !!(tpl && tpl.custom_html);
+    tplHtmlDirty = false;
+    $("#tplModalTitle").textContent = tpl ? `Edit template: ${tpl.name}` : "Tambah template baru";
+    $("#tplModalDesc").textContent = tpl
+      ? "Ubah metadata atau edit langsung kode HTML template ini."
+      : "Isi detail template dan paste kode HTML unik milik template baru Anda di tab Kode HTML & Pratinjau.";
+    $("#tplModalSave").textContent = tpl ? "Simpan perubahan" : "Tambah template";
+    $("#btnDefaultTplHtml").textContent = tpl && !tpl.is_custom ? "Reset HTML bawaan" : "Muat HTML starter";
+
+    const cat = tpl?.cat || "kuliner";
+    const def = CATEGORY_DEFAULTS[cat] || CATEGORY_DEFAULTS.kuliner;
+    const color = /^#[0-9a-fA-F]{6}$/.test(String(tpl?.brand || "")) ? String(tpl.brand) : def.brand;
+
+    $("#tplName").value = tpl?.name || "";
+    $("#tplCategory").value = cat;
+    $("#tplBrandColor").value = color;
+    $("#tplBrandHex").value = color;
+    $("#tplProductLabel").value = tpl?.productLabel || def.productLabel;
+    $("#tplTag1").value = tpl?.tag1 || def.tag1;
+    $("#tplTag2").value = tpl?.tag2 || def.tag2;
+    $("#tplBadge").value = tpl?.badge || "";
+    $("#tplBlurb").value = tpl?.blurb || "";
+
+    if (tpl?.custom_html) {
+      $("#tplHtml").value = tpl.custom_html;
+    } else if (tpl) {
+      loadDefaultHtmlIntoEditor();
+    } else {
+      $("#tplHtml").value = "";
+    }
+    updateTplHtmlStateBadge();
+
+    $("#tplModal").hidden = false;
+    setTplPreviewViewport("desktop");
+    setTplModalTab(initialTab);
+    setTimeout(() => (initialTab === "html" ? $("#tplHtml") : $("#tplName")).focus(), 40);
+  }
+
+  function closeTplModal() {
+    clearTimeout(tplPreviewTimer);
+    cancelAnimationFrame(tplPreviewRaf);
+    $("#tplModal").hidden = true;
+    editingTemplateId = null;
+    editingTemplateMeta = null;
+    tplHtmlDirty = false;
+    tplHtmlHasCustom = false;
+  }
+
+  function openDeleteTplModal(tpl) {
+    deletingTemplateId = tpl.id;
+    $("#deleteTplText").textContent = `Template "${tpl.name}" akan dihapus dari daftar template dan tidak lagi muncul di Studio UMKM.`;
+    $("#deleteTplModal").hidden = false;
+  }
+
+  function closeDeleteTplModal() {
+    $("#deleteTplModal").hidden = true;
+    deletingTemplateId = null;
+  }
+
+  $("#btnAddTemplate")?.addEventListener("click", () => openTplModal(null, "info"));
+  $("#tplModalCancel")?.addEventListener("click", closeTplModal);
+  $("#tplModalClose")?.addEventListener("click", closeTplModal);
+  $("#tplModal")?.addEventListener("click", (e) => {
+    if (e.target.id === "tplModal") closeTplModal();
+  });
+
+  $("#tplTabs")?.addEventListener("click", (e) => {
+    const tab = e.target.closest("[data-tpl-tab]");
+    if (tab) setTplModalTab(tab.dataset.tplTab);
+  });
+
+  $("#tplPreviewViewport")?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-tpl-vp]");
+    if (btn) setTplPreviewViewport(btn.dataset.tplVp);
+  });
+
+  $("#tplCategory")?.addEventListener("change", (e) => {
+    if (editingTemplateId) return;
+    const def = CATEGORY_DEFAULTS[e.target.value];
+    if (!def) return;
+    $("#tplBrandColor").value = def.brand;
+    $("#tplBrandHex").value = def.brand;
+    $("#tplProductLabel").value = def.productLabel;
+    $("#tplTag1").value = def.tag1;
+    $("#tplTag2").value = def.tag2;
+    scheduleTplHtmlPreview();
+  });
+
+  $("#tplBrandColor")?.addEventListener("input", (e) => {
+    $("#tplBrandHex").value = e.target.value;
+    scheduleTplHtmlPreview();
+  });
+  $("#tplBrandHex")?.addEventListener("input", (e) => {
+    const val = e.target.value.trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+      $("#tplBrandColor").value = val;
+      scheduleTplHtmlPreview();
+    }
+  });
+
+  $("#tplHtml")?.addEventListener("input", () => {
+    tplHtmlDirty = true;
+    updateTplHtmlStateBadge();
+    scheduleTplHtmlPreview();
+  });
+
+  $("#tplHtml")?.addEventListener("keydown", (e) => {
+    if (e.key !== "Tab") return;
+    e.preventDefault();
+    const ta = e.currentTarget;
+    const start = ta.selectionStart ?? 0;
+    const end = ta.selectionEnd ?? 0;
+    ta.value = ta.value.slice(0, start) + "  " + ta.value.slice(end);
+    ta.setSelectionRange(start + 2, start + 2);
+    tplHtmlDirty = true;
+    updateTplHtmlStateBadge();
+    scheduleTplHtmlPreview();
+  });
+
+  $("#btnDefaultTplHtml")?.addEventListener("click", () => {
+    loadDefaultHtmlIntoEditor();
+    if (editingTemplateMeta && !editingTemplateMeta.is_custom) {
+      tplHtmlHasCustom = false;
+      tplHtmlDirty = false;
+      toast("Kode HTML dikembalikan ke bawaan template.");
+    } else {
+      tplHtmlDirty = true;
+      toast("Contoh HTML starter dimuat. Silakan sesuaikan kodenya.");
+    }
+    updateTplHtmlStateBadge();
+    refreshTplHtmlPreview();
+  });
+
+  $("#btnRefreshTplPreview")?.addEventListener("click", () => {
+    refreshTplHtmlPreview();
+  });
+
+  $("#tplAdminGrid").addEventListener("click", (e) => {
+    const editBtn = e.target.closest("[data-edit-tpl]");
+    if (editBtn) {
+      const tpl = getTemplates().find((x) => x.id === editBtn.dataset.editTpl);
+      if (tpl) openTplModal(tpl, "info");
+      return;
+    }
+    const codeBtn = e.target.closest("[data-code-tpl]");
+    if (codeBtn) {
+      const tpl = getTemplates().find((x) => x.id === codeBtn.dataset.codeTpl);
+      if (tpl) openTplModal(tpl, "html");
+      return;
+    }
+    const delBtn = e.target.closest("[data-del-tpl]");
+    if (delBtn && !delBtn.disabled) {
+      const tpl = getTemplates().find((x) => x.id === delBtn.dataset.delTpl);
+      if (tpl) openDeleteTplModal(tpl);
+    }
+  });
+
+  $("#tplForm")?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const saveBtn = $("#tplModalSave");
+    const name = $("#tplName").value.trim();
+    const blurb = $("#tplBlurb").value.trim();
+    const brandHex = $("#tplBrandHex").value.trim();
+
+    if (!name) {
+      setTplModalTab("info");
+      toast("Nama template wajib diisi.");
+      $("#tplName").focus();
+      return;
+    }
+    if (!/^#[0-9a-fA-F]{6}$/.test(brandHex)) {
+      setTplModalTab("info");
+      toast("Format warna utama harus 6 digit hex (contoh: #dc2626).");
+      $("#tplBrandHex").focus();
+      return;
+    }
+    if (!blurb) {
+      setTplModalTab("info");
+      toast("Deskripsi singkat template wajib diisi.");
+      $("#tplBlurb").focus();
+      return;
+    }
+
+    const htmlTrimmed = $("#tplHtml").value.trim();
+    const useCustomHtml = tplHtmlDirty || tplHtmlHasCustom;
+    const customHtmlValue = useCustomHtml && htmlTrimmed ? $("#tplHtml").value : null;
+
+    const payload = {
+      name,
+      category: $("#tplCategory").value,
+      brand_color: brandHex,
+      product_label: $("#tplProductLabel").value.trim() || "Produk",
+      tag1: $("#tplTag1").value.trim() || "Katalog",
+      tag2: $("#tplTag2").value.trim() || "1 halaman",
+      badge: $("#tplBadge").value.trim(),
+      blurb,
+      custom_html: customHtmlValue,
+    };
+
+    const isEdit = !!editingTemplateId;
+    const url = isEdit
+      ? `${ROUTES.templatesBase}/${encodeURIComponent(editingTemplateId)}`
+      : ROUTES.templatesBase;
+
+    saveBtn.disabled = true;
+    try {
+      const res = await apiFetch(url, {
+        method: isEdit ? "PUT" : "POST",
+        body: JSON.stringify(payload),
+      });
+      if (Array.isArray(res?.templates)) {
+        syncTemplates(res.templates);
+      }
+      applyMutationLogs(res?.logs);
+      renderTplAdmin();
+      renderStats();
+      renderUmkm();
+      renderLogs();
+      closeTplModal();
+      toast(isEdit ? `Template ${name} diperbarui` : `Template ${name} ditambahkan`);
+    } catch (err) {
+      toast(err.message || "Gagal menyimpan template.");
+    } finally {
+      saveBtn.disabled = false;
+    }
+  });
+
+  $("#deleteTplCancel")?.addEventListener("click", closeDeleteTplModal);
+  $("#deleteTplModal")?.addEventListener("click", (e) => {
+    if (e.target.id === "deleteTplModal") closeDeleteTplModal();
+  });
+  $("#deleteTplConfirm")?.addEventListener("click", async () => {
+    if (!deletingTemplateId) return;
+    const btn = $("#deleteTplConfirm");
+    const targetId = deletingTemplateId;
+    btn.disabled = true;
+    try {
+      const res = await apiFetch(`${ROUTES.templatesBase}/${encodeURIComponent(targetId)}`, {
+        method: "DELETE",
+      });
+      if (Array.isArray(res?.templates)) {
+        syncTemplates(res.templates);
+      }
+      applyMutationLogs(res?.logs);
+      renderTplAdmin();
+      renderStats();
+      renderLogs();
+      closeDeleteTplModal();
+      toast("Template dihapus");
+    } catch (err) {
+      toast(err.message || "Gagal menghapus template.");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
   /* toggle auto setujui */
   $("#autoApprove").addEventListener("change", async (e) => {
     const toggle = e.target;
@@ -760,6 +1209,8 @@
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
       if (!$("#reasonModal").hidden) closeReason();
+      if ($("#tplModal") && !$("#tplModal").hidden) closeTplModal();
+      if ($("#deleteTplModal") && !$("#deleteTplModal").hidden) closeDeleteTplModal();
       closeProfilePop();
     }
   });

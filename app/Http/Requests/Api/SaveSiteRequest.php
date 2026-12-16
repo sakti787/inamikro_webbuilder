@@ -185,17 +185,21 @@ class SaveSiteRequest extends FormRequest
             'Gambar harus berupa URL atau path unggahan server, bukan data base64.'
         );
 
+        $validTemplateIds = TemplateSetting::validTemplateIds();
+        $existingTemplateId = $this->user()?->site()->value('template_id');
+        $allowedForUser = $existingTemplateId !== null
+            ? array_values(array_unique([...$validTemplateIds, (string) $existingTemplateId]))
+            : $validTemplateIds;
+
         return [
             'template_id' => [
                 'required',
                 'string',
-                Rule::in(self::ALLOWED_TEMPLATES),
-                function (string $attribute, mixed $value, Closure $fail): void {
-                    if (! is_string($value) || ! in_array($value, self::ALLOWED_TEMPLATES, true)) {
+                Rule::in($allowedForUser),
+                function (string $attribute, mixed $value, Closure $fail) use ($allowedForUser, $existingTemplateId): void {
+                    if (! is_string($value) || ! in_array($value, $allowedForUser, true)) {
                         return;
                     }
-
-                    $existingTemplateId = $this->user()?->site()->value('template_id');
 
                     if ($existingTemplateId !== null && $existingTemplateId === $value) {
                         return;

@@ -28,6 +28,7 @@ class StudioController extends Controller
             'publicBaseUrl' => $publicBaseUrl,
             'publicSiteUrl' => $publicSiteUrl,
             'activeTemplates' => TemplateSetting::activeTemplateIds(),
+            'templates' => TemplateSetting::allWithDefaults(),
             'adminContact' => AppSetting::adminContact(),
             'autoApprove' => AppSetting::autoApproveEnabled(),
             'initialSite' => $site ? [

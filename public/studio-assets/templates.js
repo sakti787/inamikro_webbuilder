@@ -624,15 +624,548 @@ function tplToko(s) {
 /* ============================================================
    DAFTAR TEMPLATE
    ============================================================ */
-const TEMPLATES = [
-  { id: "warung", name: "Warung Rasa", cat: "kuliner", blurb: "Untuk warung makan, katering, dan kuliner rumahan. Menu dan jam buka jadi pusat perhatian.", tag1: "Menu", tag2: "1 halaman", badge: "Populer", productLabel: "Menu", render: tplWarung },
-  { id: "butik", name: "Butik Ayu", cat: "fashion", blurb: "Untuk butik, brand fashion, dan aksesoris. Tampilan editorial dengan katalog foto besar.", tag1: "Katalog", tag2: "1 halaman", badge: "Baru", productLabel: "Produk", render: tplButik },
-  { id: "jasa", name: "Jasa Pro", cat: "jasa", blurb: "Untuk jasa servis, konsultan, dan kreatif. Paket harga dan daftar layanan langsung terlihat.", tag1: "Layanan", tag2: "Paket harga", badge: "", productLabel: "Layanan", render: tplJasa },
-  { id: "toko", name: "Toko Kelontong", cat: "retail", blurb: "Untuk toko kelontong, sembako, dan retail kecil. Katalog produk rapi plus info ongkir.", tag1: "Katalog", tag2: "Info toko", badge: "", productLabel: "Produk", render: tplToko },
-  { id: "warung-2", name: "Dapur Bunda", cat: "kuliner", blurb: "Varian kuliner dengan foto besar di atas. Cocok untuk kue rumahan dan frozen food.", tag1: "Menu", tag2: "Foto besar", badge: "", brand: "#d97706", productLabel: "Menu", variant: true, render: tplWarung },
-  { id: "butik-2", name: "Galeri Loka", cat: "fashion", blurb: "Untuk produk kerajinan dan fashion lokal. Katalog empat kolom yang ringkas.", tag1: "Katalog", tag2: "Cerita brand", badge: "", brand: "#7c3aed", productLabel: "Produk", variant: true, render: tplButik },
-  { id: "jasa-2", name: "Bengkel Sigap", cat: "jasa", blurb: "Untuk bengkel, laundry, dan servis harian. Fokus ke kecepatan dan kontak langsung.", tag1: "Layanan", tag2: "Paket harga", badge: "", brand: "#0d9488", productLabel: "Layanan", variant: true, render: tplJasa },
-  { id: "toko-2", name: "Sembako Jaya", cat: "retail", blurb: "Untuk sembako dan kebutuhan harian. Daftar harga jelas, pesan lewat WhatsApp.", tag1: "Katalog", tag2: "Info toko", badge: "", brand: "#15803d", productLabel: "Produk", variant: true, render: tplToko },
+const TEMPLATE_RENDERERS = {
+  warung: tplWarung,
+  butik: tplButik,
+  jasa: tplJasa,
+  toko: tplToko,
+};
+
+const TEMPLATE_PLACEHOLDERS = [
+  "{{nama}}",
+  "{{tagline}}",
+  "{{kategori}}",
+  "{{deskripsi}}",
+  "{{brand}}",
+  "{{hero_html}}",
+  "{{produk_html}}",
+  "{{kontak_html}}",
+  "{{share_html}}",
+  "{{wa_url}}",
+  "{{jam}}",
+  "{{alamat}}",
 ];
 
+function renderProdukByLayout(layout, s) {
+  const list = (Array.isArray(s.produk) ? s.produk : []).filter((p) => p && p.nama);
+  if (layout === "butik") {
+    return list
+      .map(
+        (p) => `<a class="item" data-prod data-nama="${esc(p.nama)}" href="${s.wa ? orderLink(s, p) : "#kontak"}"${s.wa ? ' target="_blank" rel="noopener"' : ""}>${prodThumb(p, "ph-box pthumb")}
+        <div class="ib"><b>${esc(p.nama)}</b>${p.ket ? `<small>${esc(p.ket)}</small>` : ""}
+        <span class="price">${rupiah(p.harga)}</span></div></a>`
+      )
+      .join("");
+  }
+  if (layout === "jasa") {
+    return list
+      .map(
+        (p, i) => `<a class="price-card ${i === 1 ? "hero-card" : ""}" data-prod data-nama="${esc(p.nama)}" href="${s.wa ? orderLink(s, p) : "#harga"}"${s.wa ? ' target="_blank" rel="noopener"' : ""}>
+        ${prodThumb(p, "pthumb")}
+        <h3>${esc(p.nama)}</h3>
+        <div class="num">${rupiah(p.harga)} <small>/ paket</small></div>
+        <ul>${(p.ket || "Pengerjaan cepat|Revisi 2x|Support 30 hari")
+          .split("|")
+          .map((x) => `<li><b>✓</b>${esc(x)}</li>`)
+          .join("")}</ul>
+        <span class="btn ${i === 1 ? "" : "alt"}">Ambil paket</span>
+      </a>`
+      )
+      .join("");
+  }
+  if (layout === "toko") {
+    return list
+      .map(
+        (p) => `<a class="card" data-prod data-nama="${esc(p.nama)}" href="${s.wa ? orderLink(s, p) : "#kontak"}"${s.wa ? ' target="_blank" rel="noopener"' : ""}>${prodThumb(p, "cb pthumb")}
+        <div class="ci"><b>${esc(p.nama)}</b>${p.ket ? `<small>${esc(p.ket)}</small>` : ""}<span class="price">${rupiah(p.harga)}</span></div></a>`
+      )
+      .join("");
+  }
+  return produkList({ ...s, produk: list });
+}
+
+function isSafeImg(url) {
+  return typeof url === "string" && /^(https?:\/\/|\/storage\/|data:image\/)/.test(url.trim());
+}
+
+function findProductContainerInDoc(docObj) {
+  const selectors = ".menu-grid, .menu, .cards, .grid, .cat, .products, .catalog, .product-list, .layanan-grid";
+  const candidates = docObj.querySelectorAll(selectors);
+  for (const el of candidates) {
+    if (el.children.length > 0 && el.querySelector(".price, .num, h3, h4")) {
+      return el;
+    }
+  }
+  const all = docObj.querySelectorAll("div, ul");
+  for (const el of all) {
+    if (el.children.length < 2) continue;
+    const first = el.children[0];
+    if (first.querySelector("h3, h4, b") && first.querySelector(".price, .num")) {
+      return el;
+    }
+  }
+  return null;
+}
+
+function detectBrandCssVar(docObj) {
+  let cssText = "";
+  docObj.querySelectorAll("style").forEach((st) => {
+    cssText += "\n" + (st.textContent || "");
+  });
+  const explicitMatch = cssText.match(/(--(?:b|brand|primary|accent))\s*:/i);
+  if (explicitMatch) return explicitMatch[1];
+
+  const ctaRule = cssText.match(/(?:\.nav-cta|\.button|\.btn|\.price)[^{]*\{[^}]*var\((--[a-zA-Z0-9_-]+)\)/i);
+  if (ctaRule) return ctaRule[1];
+
+  return null;
+}
+
+function extractCustomHtmlDefaults(tpl) {
+  if (!tpl || typeof tpl.custom_html !== "string" || !tpl.custom_html.trim()) return null;
+  if (typeof DOMParser === "undefined") return null;
+  const raw = tpl.custom_html;
+  if (/\{\{\s*(?:nama|tagline|produk_html)\s*\}\}/i.test(raw)) return null;
+
+  try {
+    const parser = new DOMParser();
+    const docObj = parser.parseFromString(raw, "text/html");
+    const hero = docObj.querySelector(".hero, section.hero, [class*='hero']") || docObj.querySelector("main section") || docObj.body;
+    const brandEl = docObj.querySelector("header .brand, header .logo, .brand, .logo");
+    const h1 = docObj.querySelector("h1");
+    const eyebrow = hero?.querySelector(".eyebrow, .badge, .tagline");
+    const descEl = hero?.querySelector(".hero-copy, .lead, p");
+
+    const extracted = {};
+    const normKey = (str) => String(str || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const rawBrand = brandEl?.textContent?.replace(/\s+/g, " ").trim().replace(/\.$/, "") || "";
+    const titleBrand = (docObj.title || "").split(/\s*[-–—|]\s*/)[0]?.trim() || "";
+    const tplName = String(tpl.name || "").trim();
+
+    let nama = rawBrand;
+    if (titleBrand && (!rawBrand || normKey(titleBrand) === normKey(rawBrand))) {
+      nama = titleBrand;
+    } else if (tplName && rawBrand && normKey(tplName) === normKey(rawBrand)) {
+      nama = tplName;
+    } else if (!nama && titleBrand) {
+      nama = titleBrand;
+    }
+    if (nama) extracted.nama = nama;
+
+    const tagline = h1?.textContent?.replace(/\s+/g, " ").trim();
+    if (tagline) extracted.tagline = tagline;
+    const kategori = eyebrow?.textContent?.replace(/\s+/g, " ").trim();
+    if (kategori) extracted.kategori = kategori;
+    const deskripsi = descEl?.textContent?.replace(/\s+/g, " ").trim();
+    if (deskripsi) extracted.deskripsi = deskripsi;
+
+    docObj.querySelectorAll(".detail-row, .info-row, .contact-row").forEach((row) => {
+      const cells = row.children;
+      if (cells.length < 2) return;
+      const label = (cells[0].textContent || "").trim().toLowerCase();
+      const val = (cells[1].textContent || "").replace(/\s+/g, " ").trim();
+      if (!val) return;
+      if (/alamat|lokasi/.test(label) && !extracted.alamat) extracted.alamat = val;
+      else if (/jam|buka|operasional/.test(label) && !extracted.jam) extracted.jam = val;
+      else if (/whatsapp|\bwa\b|telepon|hp/.test(label) && !extracted.wa) extracted.wa = val;
+      else if (/instagram|\big\b/.test(label) && !extracted.ig) extracted.ig = val.replace(/^@/, "");
+    });
+
+    if (!extracted.wa) {
+      const waAnchor = docObj.querySelector('a[href*="wa.me/"]');
+      const waMatch = waAnchor?.getAttribute("href")?.match(/wa\.me\/(\d+)/i);
+      if (waMatch) extracted.wa = waMatch[1].replace(/^62/, "0");
+    }
+
+    const prodContainer = findProductContainerInDoc(docObj);
+    if (prodContainer) {
+      const items = [...prodContainer.children]
+        .map((card) => {
+          const itemNama = (card.querySelector("h3, h4, b")?.textContent || "").replace(/\s+/g, " ").trim();
+          const itemKet = (card.querySelector("p, small")?.textContent || "").replace(/\s+/g, " ").trim();
+          const rawHarga = (card.querySelector(".price, .num")?.textContent || "").replace(/[^\d]/g, "");
+          return itemNama ? { nama: itemNama, harga: rawHarga, ket: itemKet } : null;
+        })
+        .filter(Boolean);
+      if (items.length) extracted.produk = items;
+    }
+
+    return Object.keys(extracted).length ? extracted : null;
+  } catch {
+    return null;
+  }
+}
+
+function applyStateToStaticHtml(html, s, usedTokens) {
+  if (typeof DOMParser === "undefined") return html;
+  try {
+    const parser = new DOMParser();
+    const docObj = parser.parseFromString(html, "text/html");
+    const hero = docObj.querySelector(".hero, section.hero, [class*='hero']") || docObj.querySelector("main section") || docObj.body;
+
+    const brand = /^#[0-9a-fA-F]{6}$/.test(String(s.brand || "")) ? String(s.brand) : "#dc2626";
+    const nama = String(s.nama || "").trim();
+    const tagline = String(s.tagline || "").trim();
+    const kategori = String(s.kategori || "").trim();
+    const deskripsi = String(s.deskripsi || "").trim();
+    const alamat = String(s.alamat || "").trim();
+    const jam = String(s.jam || "").trim();
+    const wa = String(s.wa || "").trim();
+    const ig = String(s.ig || "").trim().replace(/^@/, "");
+    const heroSafe = isSafeImg(s.heroImg) ? String(s.heroImg).trim() : "";
+
+    /* 1. Brand color via detected CSS custom property */
+    if (!usedTokens.has("brand") && docObj.head) {
+      const brandVar = detectBrandCssVar(docObj);
+      const overrideStyle = docObj.createElement("style");
+      overrideStyle.setAttribute("data-inaweb-brand", "1");
+      overrideStyle.textContent = `:root{--b:${brand};${brandVar && brandVar !== "--b" ? `${brandVar}:${brand};` : ""}}`;
+      docObj.head.appendChild(overrideStyle);
+    }
+
+    /* 2. Nama usaha across title, header brand, decorative brand marks & footer */
+    const origBrandCandidates = [];
+    const headerBrand = docObj.querySelector("header .brand, header .logo, nav .brand, nav .logo");
+    if (headerBrand?.textContent) {
+      const t = headerBrand.textContent.replace(/\s+/g, " ").trim();
+      if (t) origBrandCandidates.push(t, t.replace(/\.$/, ""));
+    }
+    const aboutStrong = docObj.querySelector(".about-mark strong, footer strong");
+    if (aboutStrong?.textContent) {
+      const t = aboutStrong.textContent.replace(/\s+/g, " ").trim();
+      if (t) origBrandCandidates.push(t, t.replace(/\.$/, ""));
+    }
+    const titleBrand = (docObj.title || "").split(/[-–—|]/)[0]?.trim();
+    if (titleBrand) origBrandCandidates.push(titleBrand);
+    const uniqueOrigBrands = [...new Set(origBrandCandidates.filter((x) => x.length >= 3))].sort((a, b) => b.length - a.length);
+
+    if (!usedTokens.has("nama") && nama) {
+      docObj.title = tagline ? `${nama} — ${tagline}` : nama;
+      if (headerBrand) {
+        const hadSpan = !!headerBrand.querySelector("span");
+        const parts = nama.split(/\s+/);
+        if (hadSpan && parts.length > 1) {
+          headerBrand.textContent = "";
+          headerBrand.appendChild(docObj.createTextNode(parts[0] + " "));
+          const sp = docObj.createElement("span");
+          sp.textContent = parts.slice(1).join(" ");
+          headerBrand.appendChild(sp);
+        } else {
+          headerBrand.textContent = nama;
+        }
+      }
+      docObj.querySelectorAll(".cup-label, .about-mark strong, footer strong").forEach((el) => {
+        el.textContent = nama;
+      });
+      if (uniqueOrigBrands.length) {
+        const escRe = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const brandRe = new RegExp(uniqueOrigBrands.map(escRe).join("|"), "gi");
+        docObj.querySelectorAll("h2, .about-copy p, footer div, footer p, footer span").forEach((el) => {
+          if (el.children.length === 0 && el.textContent && brandRe.test(el.textContent)) {
+            el.textContent = el.textContent.replace(brandRe, nama);
+          }
+        });
+      }
+    }
+
+    /* 3. Label kecil / Kategori */
+    if (!usedTokens.has("kategori")) {
+      const eyebrow = hero?.querySelector(".eyebrow, .badge, .tagline");
+      if (eyebrow && kategori) {
+        eyebrow.textContent = kategori;
+      }
+    }
+
+    /* 4. Tagline (H1) */
+    if (!usedTokens.has("tagline") && tagline) {
+      const h1 = docObj.querySelector("h1");
+      if (h1) {
+        const accentTag = h1.querySelector("em") ? "em" : h1.querySelector("u") ? "u" : null;
+        const words = tagline.split(/\s+/);
+        if (accentTag && words.length > 1) {
+          const last = words.pop();
+          h1.textContent = "";
+          h1.appendChild(docObj.createTextNode(words.join(" ") + " "));
+          const acc = docObj.createElement(accentTag);
+          acc.textContent = last;
+          h1.appendChild(acc);
+        } else {
+          h1.textContent = tagline;
+        }
+      }
+    }
+
+    /* 5. Deskripsi usaha */
+    if (!usedTokens.has("deskripsi") && deskripsi) {
+      const descEl = hero?.querySelector(".hero-copy, .lead, p");
+      if (descEl) {
+        descEl.textContent = deskripsi;
+      }
+    }
+
+    /* 6. Foto utama usaha */
+    if (!usedTokens.has("hero_html") && !usedTokens.has("hero_img") && heroSafe) {
+      const artSlot = hero?.querySelector(".hero-art, .hero-img, .hero-media, .photo, .cover");
+      if (artSlot) {
+        artSlot.innerHTML = "";
+        const im = docObj.createElement("img");
+        im.src = heroSafe;
+        im.alt = nama || "Foto usaha";
+        im.loading = "lazy";
+        im.setAttribute("data-zoom", "");
+        im.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;position:relative;z-index:1";
+        artSlot.appendChild(im);
+      }
+    }
+
+    /* 7. Produk / Menu / Layanan */
+    if (!usedTokens.has("produk_html") && Array.isArray(s.produk)) {
+      const namedProducts = s.produk.filter((p) => p && String(p.nama || "").trim() !== "");
+      const prodContainer = findProductContainerInDoc(docObj);
+      if (prodContainer && prodContainer.children.length > 0 && namedProducts.length > 0) {
+        const templateCard = prodContainer.children[0].cloneNode(true);
+        const origIcons = [...prodContainer.children]
+          .map((c) => c.querySelector(".menu-icon")?.textContent?.trim() || "")
+          .filter(Boolean);
+
+        prodContainer.innerHTML = "";
+        namedProducts.forEach((p, idx) => {
+          const card = templateCard.cloneNode(true);
+          card.setAttribute("data-prod", "");
+          card.setAttribute("data-nama", String(p.nama));
+
+          const titleEl = card.querySelector("h3, h4, b");
+          if (titleEl) titleEl.textContent = String(p.nama);
+
+          const descP = card.querySelector("p, small");
+          if (descP) descP.textContent = String(p.ket || "");
+
+          const priceEl = card.querySelector(".price, .num");
+          if (priceEl) priceEl.textContent = rupiah(p.harga);
+
+          const prodImgSafe = isSafeImg(p.img) ? String(p.img).trim() : "";
+          const iconSlot = card.querySelector(".menu-icon, .pthumb, .pmini, .ph-box, .cb");
+          if (prodImgSafe) {
+            const im = docObj.createElement("img");
+            im.src = prodImgSafe;
+            im.alt = String(p.nama);
+            im.loading = "lazy";
+            im.setAttribute("data-zoom", "");
+            if (iconSlot) {
+              if (iconSlot.classList.contains("menu-icon")) {
+                im.style.cssText = "width:100%;height:160px;object-fit:cover;border-radius:8px;margin-bottom:16px;display:block";
+                iconSlot.replaceWith(im);
+              } else {
+                iconSlot.innerHTML = "";
+                im.style.cssText = "width:100%;height:100%;object-fit:cover;display:block";
+                iconSlot.appendChild(im);
+              }
+            } else {
+              im.style.cssText = "width:100%;height:160px;object-fit:cover;border-radius:8px;margin-bottom:14px;display:block";
+              card.insertBefore(im, card.firstChild);
+            }
+          } else if (iconSlot && iconSlot.classList.contains("menu-icon") && origIcons.length) {
+            iconSlot.textContent = origIcons[idx % origIcons.length];
+          }
+
+          if (card.tagName === "A" && wa) {
+            card.setAttribute("href", orderLink(s, p));
+            card.setAttribute("target", "_blank");
+            card.setAttribute("rel", "noopener");
+          }
+
+          prodContainer.appendChild(card);
+        });
+      }
+    }
+
+    /* 8. Kontak: WhatsApp, Alamat, Jam buka, Instagram */
+    if (docObj.body) {
+      if (jam) docObj.body.setAttribute("data-jam", jam);
+      if (nama) docObj.body.setAttribute("data-share-text", `Lihat ${nama} di INAweb Studio`);
+    }
+    if (!usedTokens.has("wa_url") && wa) {
+      const targetWa = waLink(wa);
+      docObj.querySelectorAll('a[href*="wa.me"]').forEach((a) => {
+        a.setAttribute("href", targetWa);
+        a.setAttribute("target", "_blank");
+        a.setAttribute("rel", "noopener");
+      });
+    }
+    if (!usedTokens.has("ig") && ig) {
+      docObj.querySelectorAll('a[href*="instagram.com"]').forEach((a) => {
+        a.setAttribute("href", `https://instagram.com/${ig}`);
+      });
+    }
+    docObj.querySelectorAll(".detail-row, .info-row, .contact-row").forEach((row) => {
+      const cells = row.children;
+      if (cells.length < 2) return;
+      const label = (cells[0].textContent || "").trim().toLowerCase();
+      if (/alamat|lokasi/.test(label) && alamat && !usedTokens.has("alamat")) {
+        cells[1].textContent = alamat;
+      } else if (/jam|buka|operasional/.test(label) && jam && !usedTokens.has("jam")) {
+        cells[1].textContent = jam;
+      } else if (/whatsapp|\bwa\b|telepon|hp/.test(label) && wa && !usedTokens.has("wa")) {
+        cells[1].textContent = wa;
+      } else if (/instagram|\big\b/.test(label) && !usedTokens.has("ig")) {
+        cells[1].textContent = ig ? `@${ig}` : "-";
+      }
+    });
+
+    return "<!doctype html>\n" + docObj.documentElement.outerHTML;
+  } catch {
+    return html;
+  }
+}
+
+function renderCustomHtml(templateHtml, state, layout = "warung") {
+  const s = state && typeof state === "object" ? state : {};
+  const nama = String(s.nama || "Usaha UMKM");
+  const brand = /^#[0-9a-fA-F]{6}$/.test(String(s.brand || "")) ? String(s.brand) : "#dc2626";
+  const heroSafe = isSafeImg(s.heroImg) ? String(s.heroImg).trim() : "";
+  const tokens = {
+    nama: esc(nama),
+    tagline: esc(s.tagline || ""),
+    kategori: esc(s.kategori || ""),
+    deskripsi: esc(s.deskripsi || ""),
+    brand: esc(brand),
+    wa: esc(s.wa || ""),
+    wa_url: s.wa ? waLink(s.wa) : "#kontak",
+    ig: esc(String(s.ig || "").replace(/^@/, "")),
+    alamat: esc(s.alamat || ""),
+    jam: esc(s.jam || ""),
+    hero_img: esc(heroSafe),
+    hero_html: imgOr(s.heroImg, `<div class="ph">${esc(nama.charAt(0))}</div>`),
+    produk_html: renderProdukByLayout(layout, s),
+    kontak_html: kontakBar(s),
+    share_html: shareBtn(s),
+    year: String(new Date().getFullYear()),
+  };
+
+  let html = String(templateHtml || "").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+  const usedTokens = new Set();
+  html = html.replace(/\{\{\s*([a-z0-9_]+)\s*\}\}/gi, (match, key) => {
+    const k = String(key).toLowerCase();
+    if (Object.hasOwn(tokens, k)) {
+      usedTokens.add(k);
+      return tokens[k];
+    }
+    return match;
+  });
+
+  if (!/<html\b/i.test(html)) {
+    html = `<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(nama)}</title></head>
+<body class="${s.variant ? "v2" : ""}" data-jam="${esc(s.jam || "")}" data-share-text="Lihat ${esc(nama)} di INAweb Studio">
+${html}
+</body></html>`;
+  }
+
+  /* Automatically bind static HTML elements (brand, h1, description, hero image, product cards, contact info, brand color) for templates without explicit {{...}} placeholders */
+  if (usedTokens.size < 4) {
+    html = applyStateToStaticHtml(html, s, usedTokens);
+  }
+
+  if (/<\/body>/i.test(html)) {
+    return html.replace(/<\/body>/i, `<script>${CLIENT_JS}</script>\n</body>`);
+  }
+  return `${html}\n<script>${CLIENT_JS}</script>`;
+}
+
+function getDefaultTemplateHtml(tpl) {
+  const layout = String(tpl?.layout || "warung");
+  const renderer = TEMPLATE_RENDERERS[layout] || tplWarung;
+  const sentinel = {
+    nama: "__TPL_NAMA__",
+    tagline: "__TPL_TAGLINE__",
+    kategori: "__TPL_KATEGORI__",
+    deskripsi: "__TPL_DESKRIPSI__",
+    brand: "#fe01fe",
+    wa: "6280000000000",
+    ig: "__TPL_IG__",
+    alamat: "__TPL_ALAMAT__",
+    jam: "__TPL_JAM__",
+    heroImg: "",
+    variant: !!tpl?.variant,
+    produk: [
+      { nama: "__TPL_PROD_ITEM__", harga: "25000", ket: "__TPL_PROD_KET__", img: "" },
+    ],
+  };
+
+  let html = renderer(sentinel);
+  html = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+  html = html.replace(/#fe01fe/gi, "{{brand}}");
+  html = html.replace(/https:\/\/wa\.me\/6280000000000(?:\?[^"']*)?/g, "{{wa_url}}");
+  html = html.replace(/<div class="ph">_<\/div>/g, "{{hero_html}}");
+  html = html.replace(/<div class="contact">[\s\S]*?<\/div>/g, "{{kontak_html}}");
+  html = html.replace(/<button type="button" class="btn alt" data-share[\s\S]*?<\/button>/g, "{{share_html}}");
+  html = html.replace(/(<div class="(?:menu|cat|cards|grid)">)[\s\S]*?(<\/div>\s*<\/div><\/section>)/g, "$1{{produk_html}}$2");
+  html = html.replace(/<em>__TPL_TAGLINE__<\/em>|<u>__TPL_TAGLINE__<\/u>/g, "{{tagline}}");
+  html = html.replace(/__TPL_NAMA__<span><\/span>/g, "{{nama}}");
+  html = html.replace(/<i>_<\/i>__TPL_NAMA__/g, "{{nama}}");
+  html = html.replace(/__TPL_NAMA__/g, "{{nama}}");
+  html = html.replace(/__TPL_TAGLINE__/g, "{{tagline}}");
+  html = html.replace(/__TPL_KATEGORI__/g, "{{kategori}}");
+  html = html.replace(/__TPL_DESKRIPSI__/g, "{{deskripsi}}");
+  html = html.replace(/__TPL_JAM__/g, "{{jam}}");
+  html = html.replace(/__TPL_ALAMAT__/g, "{{alamat}}");
+  html = html.replace(/__TPL_IG__/g, "{{ig}}");
+  html = html.replace(/__TPL_PROD_ITEM__/g, "Layanan Utama");
+  html = html.replace(/__TPL_PROD_KET__/g, "Pengerjaan cepat dan bergaransi");
+  html = html.replace(new RegExp(`© ${new Date().getFullYear()}`, "g"), "© {{year}}");
+
+  return html.trim();
+}
+
+const TEMPLATES = [
+  { id: "warung", name: "Warung Rasa", cat: "kuliner", layout: "warung", blurb: "Untuk warung makan, katering, dan kuliner rumahan. Menu dan jam buka jadi pusat perhatian.", tag1: "Menu", tag2: "1 halaman", badge: "Populer", brand: "#dc2626", productLabel: "Menu", variant: false, custom_html: null, render: tplWarung },
+  { id: "butik", name: "Butik Ayu", cat: "fashion", layout: "butik", blurb: "Untuk butik, brand fashion, dan aksesoris. Tampilan editorial dengan katalog foto besar.", tag1: "Katalog", tag2: "1 halaman", badge: "Baru", brand: "#0f172a", productLabel: "Produk", variant: false, custom_html: null, render: tplButik },
+  { id: "jasa", name: "Jasa Pro", cat: "jasa", layout: "jasa", blurb: "Untuk jasa servis, konsultan, dan kreatif. Paket harga dan daftar layanan langsung terlihat.", tag1: "Layanan", tag2: "Paket harga", badge: "", brand: "#2563eb", productLabel: "Layanan", variant: false, custom_html: null, render: tplJasa },
+  { id: "toko", name: "Toko Kelontong", cat: "retail", layout: "toko", blurb: "Untuk toko kelontong, sembako, dan retail kecil. Katalog produk rapi plus info ongkir.", tag1: "Katalog", tag2: "Info toko", badge: "", brand: "#0d9488", productLabel: "Produk", variant: false, custom_html: null, render: tplToko },
+  { id: "warung-2", name: "Dapur Bunda", cat: "kuliner", layout: "warung", blurb: "Varian kuliner dengan foto besar di atas. Cocok untuk kue rumahan dan frozen food.", tag1: "Menu", tag2: "Foto besar", badge: "", brand: "#d97706", productLabel: "Menu", variant: true, custom_html: null, render: tplWarung },
+  { id: "butik-2", name: "Galeri Loka", cat: "fashion", layout: "butik", blurb: "Untuk produk kerajinan dan fashion lokal. Katalog empat kolom yang ringkas.", tag1: "Katalog", tag2: "Cerita brand", badge: "", brand: "#7c3aed", productLabel: "Produk", variant: true, custom_html: null, render: tplButik },
+  { id: "jasa-2", name: "Bengkel Sigap", cat: "jasa", layout: "jasa", blurb: "Untuk bengkel, laundry, dan servis harian. Fokus ke kecepatan dan kontak langsung.", tag1: "Layanan", tag2: "Paket harga", badge: "", brand: "#0d9488", productLabel: "Layanan", variant: true, custom_html: null, render: tplJasa },
+  { id: "toko-2", name: "Sembako Jaya", cat: "retail", layout: "toko", blurb: "Untuk sembako dan kebutuhan harian. Daftar harga jelas, pesan lewat WhatsApp.", tag1: "Katalog", tag2: "Info toko", badge: "", brand: "#15803d", productLabel: "Produk", variant: true, custom_html: null, render: tplToko },
+];
+
+const DEFAULT_TEMPLATES_SNAPSHOT = TEMPLATES.map((t) => ({ ...t }));
+
+function hydrateTemplates(list) {
+  if (!Array.isArray(list) || !list.length) return DEFAULT_TEMPLATES_SNAPSHOT.map((t) => ({ ...t }));
+  return list.map((item) => {
+    const id = String(item.template_id || item.id || "");
+    const fallback = DEFAULT_TEMPLATES_SNAPSHOT.find((x) => x.id === id);
+    const cat = String(item.category || item.cat || fallback?.cat || "kuliner");
+    const defaultLayout = cat === "fashion" ? "butik" : cat === "jasa" ? "jasa" : cat === "retail" ? "toko" : "warung";
+    const layout = String(item.layout || fallback?.layout || defaultLayout);
+    const customHtml = typeof item.custom_html === "string" && item.custom_html.trim() ? item.custom_html : null;
+    const baseRender = TEMPLATE_RENDERERS[layout] || fallback?.render || tplWarung;
+    const render = customHtml ? (state) => renderCustomHtml(customHtml, state, layout) : baseRender;
+    return {
+      id,
+      name: String(item.name || fallback?.name || id),
+      cat,
+      layout,
+      blurb: String(item.blurb ?? fallback?.blurb ?? ""),
+      tag1: String(item.tag1 ?? fallback?.tag1 ?? "Katalog"),
+      tag2: String(item.tag2 ?? fallback?.tag2 ?? "1 halaman"),
+      badge: String(item.badge ?? fallback?.badge ?? ""),
+      brand: String(item.brand_color || item.brand || fallback?.brand || "#dc2626"),
+      productLabel: String(item.product_label || item.productLabel || fallback?.productLabel || "Produk"),
+      variant: item.variant !== undefined ? !!item.variant : !!fallback?.variant,
+      custom_html: customHtml,
+      is_active: item.is_active !== undefined ? !!item.is_active : true,
+      is_custom: !!item.is_custom,
+      usage_count: Number(item.usage_count || 0),
+      render,
+    };
+  });
+}
+
+globalThis.TEMPLATE_RENDERERS = TEMPLATE_RENDERERS;
+globalThis.TEMPLATE_PLACEHOLDERS = TEMPLATE_PLACEHOLDERS;
+globalThis.renderCustomHtml = renderCustomHtml;
+globalThis.getDefaultTemplateHtml = getDefaultTemplateHtml;
+globalThis.extractCustomHtmlDefaults = extractCustomHtmlDefaults;
+globalThis.hydrateTemplates = hydrateTemplates;
 globalThis.TEMPLATES = TEMPLATES;
