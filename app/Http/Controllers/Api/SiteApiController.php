@@ -9,11 +9,14 @@ use App\Models\AdminLog;
 use App\Models\AppSetting;
 use App\Models\Site;
 use App\Models\SiteHistory;
+use App\Models\User;
+use App\Services\ContentModerationService;
 use App\Services\SiteHtmlSanitizer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 class SiteApiController extends Controller
 {
@@ -39,6 +42,12 @@ class SiteApiController extends Controller
     {
         $user = $request->user();
         $validated = $request->validated();
+        $this->guardAgainstProhibitedContent(
+            $user,
+            $validated['content'],
+            isset($validated['rendered_html']) ? (string) $validated['rendered_html'] : null,
+            'Simpan draf',
+        );
 
         $site = DB::transaction(function () use ($user, $validated): Site {
             $existingSite = $user->site()->lockForUpdate()->first();
@@ -89,6 +98,12 @@ class SiteApiController extends Controller
     {
         $user = $request->user();
         $validated = $request->validated();
+        $this->guardAgainstProhibitedContent(
+            $user,
+            $validated['content'],
+            (string) $validated['rendered_html'],
+            'Publikasi',
+        );
 
         $site = DB::transaction(function () use ($user, $validated): Site {
             $existingSite = $user->site()->lockForUpdate()->first();
@@ -170,6 +185,48 @@ class SiteApiController extends Controller
 
         return response()->json([
             'deleted' => true,
+        ]);
+    }
+
+    /**
+     * Block prohibited content (e.g. gambling/illegal promotions) and record an Admin security alert.
+     *
+     * @param  array<string, mixed>  $content
+     */
+    private function guardAgainstProhibitedContent(
+        User $user,
+        array $content,
+        ?string $renderedHtml,
+        string $actionLabel,
+    ): void {
+        $moderation = ContentModerationService::inspect($content, $renderedHtml);
+
+        if (! $moderation['flagged']) {
+            return;
+        }
+
+        $businessName = trim((string) ($content['nama'] ?? '')) ?: (string) ($user->business_name ?: $user->name);
+        $logWho = mb_substr($businessName, 0, 150);
+        $matchedSummary = implode(', ', $moderation['matches']);
+
+        $recentDuplicate = AdminLog::query()
+            ->where('actor_id', $user->id)
+            ->where('kind', 'security')
+            ->where('created_at', '>=', now()->subMinutes(5))
+            ->exists();
+
+        if (! $recentDuplicate) {
+            AdminLog::create([
+                'actor_id' => $user->id,
+                'title' => 'Konten mencurigakan diblokir',
+                'description' => "{$actionLabel} ditolak otomatis karena terdeteksi indikasi {$matchedSummary}.",
+                'who' => $logWho,
+                'kind' => 'security',
+            ]);
+        }
+
+        throw ValidationException::withMessages([
+            'content' => [(string) $moderation['reason']],
         ]);
     }
 }

@@ -291,6 +291,7 @@
           <button class="chip" data-log-kind="note" type="button">Catatan</button>
           <button class="chip" data-log-kind="template" type="button">Template</button>
           <button class="chip" data-log-kind="settings" type="button">Pengaturan</button>
+          <button class="chip" data-log-kind="security" type="button">Keamanan</button>
         </div>
       </div>
 

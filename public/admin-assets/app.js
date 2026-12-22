@@ -647,6 +647,10 @@
       label: "Pengajuan",
       icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`,
     },
+    security: {
+      label: "Keamanan",
+      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+    },
   };
 
   let logSearch = "";
@@ -812,6 +816,7 @@
       note: "Catatan pendamping",
       template: "Perubahan template",
       settings: "Perubahan pengaturan",
+      security: "Peringatan keamanan",
     };
     const titleEl = $("#logListTitle");
     if (titleEl) titleEl.textContent = kindLabels[logKind] || "Semua aktivitas";

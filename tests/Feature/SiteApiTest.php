@@ -898,4 +898,51 @@ HTML;
         $this->assertStringContainsString('https://shopee.co.id/kopisela', $savedHtml);
         $this->assertStringContainsString('href="#menu"', $savedHtml);
     }
+
+    public function test_prohibited_gambling_content_is_blocked_even_with_auto_approve_and_logged_for_admin(): void
+    {
+        AppSetting::setValue('auto_approve', '1');
+
+        $user = User::factory()->create([
+            'business_name' => 'Warung Mie Ayam',
+            'slug' => 'warung-mie-ayam-cek',
+        ]);
+
+        // Legitimate UMKM text (including "Pak Toto" and "slot parkir") must NOT trigger false positives
+        $legitRes = $this->actingAs($user)->putJson('/api/site', $this->validSitePayload([
+            'content' => [
+                'nama' => 'Warung Mie Ayam Pak Toto',
+                'deskripsi' => 'Mie ayam halal, tersedia slot parkir luas dan slot katering harian.',
+            ],
+        ]));
+        $legitRes->assertOk();
+
+        // Gambling / obfuscated content must be blocked on both draft and publish even with auto_approve=1
+        $blockedDraft = $this->actingAs($user)->putJson('/api/site', $this->validSitePayload([
+            'content' => [
+                'nama' => 'Mie Ayam Sl0t G4cor',
+                'tagline' => 'Daftar J.u.d.i Online Maxwin Setiap Hari',
+            ],
+        ]));
+        $blockedDraft->assertUnprocessable();
+        $blockedDraft->assertJsonValidationErrors(['content']);
+
+        $blockedPublish = $this->actingAs($user)->postJson('/api/site/publish', $this->validSitePayload([
+            'content' => [
+                'nama' => 'Warung Mie Ayam',
+                'produk' => [
+                    ['nama' => 'Bonus Slot Gacor Maxwin', 'harga' => '10000', 'ket' => 'Deposit pulsa tanpa potongan'],
+                ],
+            ],
+        ]));
+        $blockedPublish->assertUnprocessable();
+        $blockedPublish->assertJsonValidationErrors(['content']);
+
+        $this->assertSame('draft', $user->site()->value('status'));
+        $this->assertDatabaseHas('admin_logs', [
+            'actor_id' => $user->id,
+            'title' => 'Konten mencurigakan diblokir',
+            'kind' => 'security',
+        ]);
+    }
 }

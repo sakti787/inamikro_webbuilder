@@ -168,7 +168,7 @@ class AdminApiController extends Controller
         if ($kind !== '' && $kind !== 'semua') {
             if ($kind === 'approve') {
                 $query->whereIn('kind', ['approve', 'auto']);
-            } elseif (in_array($kind, ['auto', 'revise', 'note', 'template', 'settings', 'general'], true)) {
+            } elseif (in_array($kind, ['auto', 'revise', 'note', 'template', 'settings', 'general', 'security'], true)) {
                 $query->where('kind', $kind);
             }
         }
