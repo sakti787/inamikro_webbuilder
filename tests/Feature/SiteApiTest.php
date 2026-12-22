@@ -848,4 +848,54 @@ HTML;
         $this->assertStringContainsString('data-inaweb-footer="1"', $savedHtml);
         $this->assertStringContainsString("© {$year} Studio Karsa. Hak cipta dilindungi. Supported By <b>INAmikro</b>", $savedHtml);
     }
+
+    public function test_social_links_reject_unauthorized_external_domains_and_sanitizer_strips_disallowed_anchors(): void
+    {
+        $user = User::factory()->create([
+            'business_name' => 'Warung Aman',
+            'slug' => 'warung-aman-whitelist',
+        ]);
+
+        $rejected = $this->actingAs($user)->putJson('/api/site', $this->validSitePayload([
+            'content' => [
+                'ig' => 'https://instagram.com.evil.xyz/slot',
+                'tiktok' => 'https://situs-judol.xyz/daftar',
+                'fb' => 'www.slotgacor.com/login',
+                'shopee' => 'evil.com/shopee',
+                'tokopedia' => 'https://phising.site/toko',
+            ],
+        ]));
+
+        $rejected->assertUnprocessable();
+        $rejected->assertJsonValidationErrors([
+            'content.ig',
+            'content.tiktok',
+            'content.fb',
+            'content.shopee',
+            'content.tokopedia',
+        ]);
+
+        $accepted = $this->actingAs($user)->putJson('/api/site', $this->validSitePayload([
+            'content' => [
+                'ig' => 'kopisela.id',
+                'tiktok' => 'https://www.tiktok.com/@kopisela',
+                'fb' => 'https://fb.com/kopisela',
+                'shopee' => 'https://shopee.co.id/kopisela',
+                'tokopedia' => 'https://www.tokopedia.com/kopisela',
+            ],
+            'rendered_html' => '<!doctype html><html><body>'
+                .'<a href="https://situs-judol.xyz/daftar">Daftar Slot</a>'
+                .'<a href="https://wa.me/6281234567890">WhatsApp</a>'
+                .'<a href="https://shopee.co.id/kopisela">Shopee</a>'
+                .'<a href="#menu">Menu</a>'
+                .'</body></html>',
+        ]));
+
+        $accepted->assertOk();
+        $savedHtml = (string) $user->site()->value('rendered_html');
+        $this->assertStringNotContainsString('situs-judol.xyz', $savedHtml);
+        $this->assertStringContainsString('https://wa.me/6281234567890', $savedHtml);
+        $this->assertStringContainsString('https://shopee.co.id/kopisela', $savedHtml);
+        $this->assertStringContainsString('href="#menu"', $savedHtml);
+    }
 }

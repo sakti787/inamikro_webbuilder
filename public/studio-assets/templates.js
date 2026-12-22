@@ -15,28 +15,42 @@ const rupiah = (v) => {
 const waLink = (wa = "") => "https://wa.me/" + String(wa).replace(/[^\d]/g, "").replace(/^0/, "62");
 
 const SOCIAL_META = [
-  { key: "ig", label: "Instagram", host: "instagram.com", prefix: "https://instagram.com/", atPrefix: true, labelRe: /instagram|\big\b/i },
-  { key: "tiktok", label: "TikTok", host: "tiktok.com", prefix: "https://tiktok.com/@", atPrefix: true, labelRe: /tiktok/i },
-  { key: "fb", label: "Facebook", host: "facebook.com", prefix: "https://facebook.com/", atPrefix: false, labelRe: /facebook|\bfb\b/i },
-  { key: "shopee", label: "Shopee", host: "shopee.co.id", prefix: "https://shopee.co.id/", atPrefix: false, labelRe: /shopee/i },
-  { key: "tokopedia", label: "Tokopedia", host: "tokopedia.com", prefix: "https://tokopedia.com/", atPrefix: false, labelRe: /tokopedia/i },
+  { key: "ig", label: "Instagram", host: "instagram.com", allowedHosts: ["instagram.com", "www.instagram.com", "m.instagram.com"], prefix: "https://instagram.com/", atPrefix: true, labelRe: /instagram|\big\b/i },
+  { key: "tiktok", label: "TikTok", host: "tiktok.com", allowedHosts: ["tiktok.com", "www.tiktok.com", "m.tiktok.com", "vm.tiktok.com", "vt.tiktok.com"], prefix: "https://tiktok.com/@", atPrefix: true, labelRe: /tiktok/i },
+  { key: "fb", label: "Facebook", host: "facebook.com", allowedHosts: ["facebook.com", "www.facebook.com", "m.facebook.com", "web.facebook.com", "fb.com", "www.fb.com"], prefix: "https://facebook.com/", atPrefix: false, labelRe: /facebook|\bfb\b/i },
+  { key: "shopee", label: "Shopee", host: "shopee.co.id", allowedHosts: ["shopee.co.id", "www.shopee.co.id", "shope.ee", "s.shopee.co.id"], prefix: "https://shopee.co.id/", atPrefix: false, labelRe: /shopee/i },
+  { key: "tokopedia", label: "Tokopedia", host: "tokopedia.com", allowedHosts: ["tokopedia.com", "www.tokopedia.com", "m.tokopedia.com", "tokopedia.link"], prefix: "https://tokopedia.com/", atPrefix: false, labelRe: /tokopedia/i },
 ];
 
 const cleanSocialHandle = (raw = "") =>
   String(raw || "")
     .trim()
-    .replace(/^https?:\/\/(?:www\.|m\.)?(?:instagram\.com|tiktok\.com|facebook\.com|fb\.com|shopee\.co\.id|tokopedia\.com)\//i, "")
+    .replace(/^https?:\/\/(?:www\.|m\.|web\.|vm\.|vt\.|s\.)?(?:instagram\.com|tiktok\.com|facebook\.com|fb\.com|shopee\.co\.id|shope\.ee|tokopedia\.com|tokopedia\.link)\//i, "")
     .replace(/^@+/, "")
     .replace(/\/+$/, "");
 
 const socialUrl = (key, raw = "") => {
   const val = String(raw || "").trim();
   if (!val) return "";
-  if (/^https?:\/\//i.test(val)) return val;
   const meta = SOCIAL_META.find((m) => m.key === key);
   if (!meta) return "";
+  if (/^\s*(?:javascript:|data:|vbscript:)/i.test(val) || val.startsWith("//")) return "";
+  const looksLikeUrl = val.includes("://") || val.includes("/") || /^www\./i.test(val);
+  if (looksLikeUrl) {
+    try {
+      const parsed = new URL(val.includes("://") ? val : "https://" + val);
+      const host = parsed.hostname.toLowerCase();
+      if (!["http:", "https:"].includes(parsed.protocol)) return "";
+      if (!meta.allowedHosts.includes(host)) return "";
+      if (!parsed.pathname || parsed.pathname === "/") return "";
+      return parsed.toString();
+    } catch {
+      return "";
+    }
+  }
   const handle = cleanSocialHandle(val);
-  return handle ? meta.prefix + encodeURIComponent(handle).replace(/%2F/gi, "/") : "";
+  if (!handle || !/^[a-zA-Z0-9._-]+$/.test(handle)) return "";
+  return meta.prefix + encodeURIComponent(handle);
 };
 
 const socialLabelText = (key, raw = "") => {

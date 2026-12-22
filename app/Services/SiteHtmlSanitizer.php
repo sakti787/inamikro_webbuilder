@@ -147,6 +147,44 @@ JS;
     ];
 
     /**
+     * Official external hosts allowed in published microsite anchor (`<a>`) links.
+     *
+     * @var array<int, string>
+     */
+    private const array ALLOWED_EXTERNAL_LINK_HOSTS = [
+        'wa.me',
+        'api.whatsapp.com',
+        'google.com',
+        'www.google.com',
+        'maps.google.com',
+        'maps.app.goo.gl',
+        'instagram.com',
+        'www.instagram.com',
+        'm.instagram.com',
+        'tiktok.com',
+        'www.tiktok.com',
+        'm.tiktok.com',
+        'vm.tiktok.com',
+        'vt.tiktok.com',
+        'facebook.com',
+        'www.facebook.com',
+        'm.facebook.com',
+        'web.facebook.com',
+        'fb.com',
+        'www.fb.com',
+        'shopee.co.id',
+        'www.shopee.co.id',
+        'shope.ee',
+        's.shopee.co.id',
+        'tokopedia.com',
+        'www.tokopedia.com',
+        'm.tokopedia.com',
+        'tokopedia.link',
+        'inamikro.co.id',
+        'www.inamikro.co.id',
+    ];
+
+    /**
      * Attributes whose URI values must be validated against dangerous schemes.
      *
      * @var array<int, string>
@@ -349,6 +387,12 @@ JS;
 
             if (in_array($attrName, self::URI_ATTRIBUTES, true) && self::isUnsafeUri($attribute->value, $attrName)) {
                 $toRemove[] = $attribute->name;
+
+                continue;
+            }
+
+            if (strtolower((string) ($element->tagName ?? '')) === 'a' && $attrName === 'href' && self::isDisallowedExternalLink($attribute->value)) {
+                $toRemove[] = $attribute->name;
             }
         }
 
@@ -378,6 +422,43 @@ JS;
         }
 
         return false;
+    }
+
+    /**
+     * Reject external anchor links pointing outside the approved official domains (e.g. gambling/phishing URLs).
+     */
+    private static function isDisallowedExternalLink(string $value): bool
+    {
+        $trimmed = trim(html_entity_decode($value, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        if ($trimmed === '' || str_starts_with($trimmed, '#') || str_starts_with($trimmed, '/')) {
+            return false;
+        }
+
+        if (str_starts_with($trimmed, '//')) {
+            return true;
+        }
+
+        if (preg_match('/^(mailto:|tel:)/i', $trimmed) === 1) {
+            return false;
+        }
+
+        if (preg_match('/^https?:\/\//i', $trimmed) !== 1) {
+            return false;
+        }
+
+        $parsed = parse_url($trimmed);
+        $host = strtolower((string) ($parsed['host'] ?? ''));
+
+        if ($host === '' || isset($parsed['user']) || isset($parsed['pass'])) {
+            return true;
+        }
+
+        $appHost = strtolower((string) parse_url((string) config('app.url', ''), PHP_URL_HOST));
+        $allowedHosts = $appHost !== ''
+            ? [...self::ALLOWED_EXTERNAL_LINK_HOSTS, $appHost]
+            : self::ALLOWED_EXTERNAL_LINK_HOSTS;
+
+        return ! in_array($host, $allowedHosts, true);
     }
 
     /**

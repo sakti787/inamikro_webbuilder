@@ -231,11 +231,11 @@ class SaveSiteRequest extends FormRequest
             'content.heroName' => ['nullable', 'string', 'max:255'],
             'content.heroSize' => ['nullable', 'string', 'max:50'],
             'content.wa' => ['nullable', 'string', 'max:50'],
-            'content.ig' => ['nullable', 'string', 'max:255'],
-            'content.tiktok' => ['nullable', 'string', 'max:255'],
-            'content.fb' => ['nullable', 'string', 'max:255'],
-            'content.shopee' => ['nullable', 'string', 'max:255'],
-            'content.tokopedia' => ['nullable', 'string', 'max:255'],
+            'content.ig' => ['nullable', 'string', 'max:255', $this->socialPlatformRule('Instagram', 'instagram.com', ['instagram.com', 'www.instagram.com', 'm.instagram.com'])],
+            'content.tiktok' => ['nullable', 'string', 'max:255', $this->socialPlatformRule('TikTok', 'tiktok.com', ['tiktok.com', 'www.tiktok.com', 'm.tiktok.com', 'vm.tiktok.com', 'vt.tiktok.com'])],
+            'content.fb' => ['nullable', 'string', 'max:255', $this->socialPlatformRule('Facebook', 'facebook.com', ['facebook.com', 'www.facebook.com', 'm.facebook.com', 'web.facebook.com', 'fb.com', 'www.fb.com'])],
+            'content.shopee' => ['nullable', 'string', 'max:255', $this->socialPlatformRule('Shopee', 'shopee.co.id', ['shopee.co.id', 'www.shopee.co.id', 'shope.ee', 's.shopee.co.id'])],
+            'content.tokopedia' => ['nullable', 'string', 'max:255', $this->socialPlatformRule('Tokopedia', 'tokopedia.com', ['tokopedia.com', 'www.tokopedia.com', 'm.tokopedia.com', 'tokopedia.link'])],
             'content.alamat' => ['nullable', 'string', 'max:500'],
             'content.jam' => ['nullable', 'string', 'max:255'],
             'content.updatedAt' => ['nullable', 'numeric'],
@@ -247,6 +247,60 @@ class SaveSiteRequest extends FormRequest
             'content.produk.*.imgName' => ['nullable', 'string', 'max:255'],
             'content.produk.*.imgSize' => ['nullable', 'string', 'max:50'],
         ];
+    }
+
+    /**
+     * Validate that a social/marketplace field is either a safe handle/username or an official platform URL.
+     *
+     * @param  array<int, string>  $allowedHosts
+     */
+    private function socialPlatformRule(string $platformLabel, string $displayDomain, array $allowedHosts): Closure
+    {
+        return static function (string $attribute, mixed $value, Closure $fail) use ($platformLabel, $displayDomain, $allowedHosts): void {
+            if (! is_string($value)) {
+                return;
+            }
+
+            $trimmed = trim($value);
+            if ($trimmed === '') {
+                return;
+            }
+
+            if (preg_match('/^\s*(javascript:|data:|vbscript:|file:|ftp:)/i', $trimmed) === 1 || str_starts_with($trimmed, '//')) {
+                $fail("Tautan {$platformLabel} harus berupa username atau URL resmi {$displayDomain}.");
+
+                return;
+            }
+
+            $looksLikeUrl = str_contains($trimmed, '://')
+                || str_contains($trimmed, '/')
+                || preg_match('/^www\./i', $trimmed) === 1;
+
+            if ($looksLikeUrl) {
+                $candidate = str_contains($trimmed, '://') ? $trimmed : 'https://'.$trimmed;
+                $parsed = parse_url($candidate);
+
+                $scheme = strtolower((string) ($parsed['scheme'] ?? ''));
+                $host = strtolower((string) ($parsed['host'] ?? ''));
+                $hasCredentials = isset($parsed['user']) || isset($parsed['pass']);
+                $path = trim((string) ($parsed['path'] ?? ''), '/');
+
+                if (
+                    ! in_array($scheme, ['http', 'https'], true)
+                    || $hasCredentials
+                    || ! in_array($host, $allowedHosts, true)
+                    || $path === ''
+                ) {
+                    $fail("Tautan {$platformLabel} harus berupa username atau URL resmi {$displayDomain}.");
+                }
+
+                return;
+            }
+
+            if (preg_match('/^@?[a-zA-Z0-9._-]{1,100}$/', $trimmed) !== 1) {
+                $fail("Username {$platformLabel} hanya boleh berisi huruf, angka, titik, garis bawah, atau tanda hubung.");
+            }
+        };
     }
 
     /**
