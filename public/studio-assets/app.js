@@ -222,7 +222,7 @@ function normalizeSite(raw) {
   if (!raw || typeof raw !== "object") return null;
   const tpl = TEMPLATES.find((x) => x.id === raw.template_id) || TEMPLATES[0];
   const content = normalizeContent({ ...(raw.content || {}), brand: raw.brand_color || raw.content?.brand }, tpl);
-  const status = raw.status === "published" || raw.status === "pending" ? raw.status : "draft";
+  const status = raw.status === "published" || raw.status === "pending" || raw.status === "suspended" ? raw.status : "draft";
   const revisionNote =
     raw.revision_note !== undefined && raw.revision_note !== null
       ? String(raw.revision_note).trim()
@@ -1340,7 +1340,9 @@ async function openEditor(id, fromGallery = false) {
       ? "Sudah terbit"
       : existing?.status === "pending"
         ? "Menunggu tinjauan admin"
-        : "Tersimpan otomatis";
+        : existing?.status === "suspended"
+          ? "Ditangguhkan admin"
+          : "Tersimpan otomatis";
   renderRevisionNotice();
   syncEnabledSocialsFromState(state);
   buildForm(activeTpl);
@@ -1463,13 +1465,16 @@ function renderMySites() {
   const slug = slugOf(d.nama);
   const isPublished = site.status === "published";
   const isPending = site.status === "pending";
+  const isSuspended = site.status === "suspended";
   const statusClass = isPublished ? "is-published" : isPending ? "is-pending" : "";
-  const statusLabel = isPublished ? "Terbit" : isPending ? "Menunggu" : "Draf";
+  const statusLabel = isPublished ? "Terbit" : isPending ? "Menunggu" : isSuspended ? "Ditangguhkan" : "Draf";
   const urlSubtext = isPublished
     ? "Sudah tayang dan dapat diakses publik"
     : isPending
       ? "Menunggu tinjauan admin"
-      : "Belum dipublikasikan";
+      : isSuspended
+        ? "Situs diturunkan oleh admin — perbaiki konten lalu ajukan ulang"
+        : "Belum dipublikasikan";
   const revisionBanner = site.revision_note
     ? `<div class="revision-notice revision-notice-card"><b>Perlu revisi dari admin:</b><span>${esc(site.revision_note)}</span></div>`
     : "";

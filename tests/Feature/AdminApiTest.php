@@ -886,4 +886,78 @@ class AdminApiTest extends TestCase
         $filteredSearch->assertJsonPath('total', 1);
         $filteredSearch->assertJsonPath('items.0.kind', 'approve');
     }
+
+    public function test_admin_can_takedown_live_site_and_suspend_or_unsuspend_umkm_account(): void
+    {
+        AppSetting::setValue('auto_approve', '1');
+        $admin = User::factory()->create(['role' => 'admin']);
+        $umkm = User::factory()->create([
+            'role' => 'umkm',
+            'email' => 'pelanggar@inamikro.id',
+            'password' => 'password123',
+            'business_name' => 'Warung Palsu',
+            'slug' => 'warung-palsu',
+        ]);
+        $site = Site::factory()->for($umkm)->published()->create([
+            'template_id' => 'warung',
+            'slug' => $umkm->slug,
+            'content' => $this->completeContent(['nama' => 'Warung Palsu']),
+            'rendered_html' => '<!doctype html><html><body><h1>Warung Palsu</h1></body></html>',
+        ]);
+
+        // Public site is initially live
+        $this->get('/warung-palsu')->assertOk();
+
+        // 1. Admin takes down the site
+        $takedownRes = $this->actingAs($admin)->postJson("/api/admin/umkm/{$umkm->id}/takedown", [
+            'reason' => 'Konten melanggar ketentuan INAmikro.',
+        ]);
+        $takedownRes->assertOk();
+        $takedownRes->assertJsonPath('umkm.status_key', 'suspended');
+        $takedownRes->assertJsonPath('umkm.status', 'Ditangguhkan');
+        $this->assertSame('suspended', $site->fresh()?->status);
+        $this->get('/warung-palsu')->assertNotFound();
+        $this->assertDatabaseHas('admin_logs', [
+            'title' => 'Situs diturunkan (Takedown)',
+            'kind' => 'security',
+        ]);
+
+        // Re-publishing a taken-down site MUST go to manual pending review even with auto_approve=1
+        $repubRes = $this->actingAs($umkm)->postJson('/api/site/publish', [
+            'template_id' => 'warung',
+            'brand_color' => '#dc2626',
+            'content' => $this->completeContent(['nama' => 'Warung Palsu Revisi']),
+            'rendered_html' => '<!doctype html><html><body><h1>Warung Palsu Revisi</h1></body></html>',
+        ]);
+        $repubRes->assertOk();
+        $repubRes->assertJsonPath('site.status', 'pending');
+
+        // 2. Admin suspends the UMKM account
+        $suspendRes = $this->actingAs($admin)->postJson("/api/admin/umkm/{$umkm->id}/suspend", [
+            'reason' => 'Penyalahgunaan akun berulang.',
+        ]);
+        $suspendRes->assertOk();
+        $suspendRes->assertJsonPath('umkm.is_suspended', true);
+        $this->assertTrue($umkm->fresh()?->isSuspended());
+        $this->assertSame('suspended', $site->fresh()?->status);
+
+        // Suspended user cannot access API or Studio or log in
+        $suspendedUmkm = $umkm->fresh();
+        $this->assertNotNull($suspendedUmkm);
+        $this->actingAs($suspendedUmkm)->getJson('/api/site')->assertForbidden();
+        $this->actingAs($suspendedUmkm)->get('/studio')->assertRedirect(route('login'));
+
+        $loginAttempt = $this->post('/login', [
+            'email' => 'pelanggar@inamikro.id',
+            'password' => 'password123',
+        ]);
+        $loginAttempt->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        // 3. Admin unsuspends the UMKM account
+        $unsuspendRes = $this->actingAs($admin)->postJson("/api/admin/umkm/{$umkm->id}/unsuspend");
+        $unsuspendRes->assertOk();
+        $unsuspendRes->assertJsonPath('umkm.is_suspended', false);
+        $this->assertFalse($umkm->fresh()?->isSuspended());
+    }
 }

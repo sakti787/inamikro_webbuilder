@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureRole
@@ -23,6 +24,23 @@ class EnsureRole
             }
 
             return redirect()->route('login');
+        }
+
+        if ($user->isSuspended()) {
+            $reason = trim((string) ($user->suspended_reason ?? ''));
+            $message = $reason !== ''
+                ? "Akun Anda sedang dibekukan oleh admin INAmikro. Alasan: {$reason}"
+                : 'Akun Anda sedang dibekukan oleh admin INAmikro.';
+
+            if ($request->expectsJson() || $request->is('api/*')) {
+                abort(403, $message);
+            }
+
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect()->route('login')->withErrors(['email' => $message]);
         }
 
         if ($user->role !== $role) {

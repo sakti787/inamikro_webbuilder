@@ -49,6 +49,9 @@ Route::prefix('api/admin')->middleware(['auth', 'role:admin'])->group(function (
     Route::get('/logs', [AdminApiController::class, 'logs'])->name('api.admin.logs');
     Route::post('/umkm/{user}/approve', [AdminApiController::class, 'approve'])->name('api.admin.umkm.approve');
     Route::post('/umkm/{user}/revise', [AdminApiController::class, 'revise'])->name('api.admin.umkm.revise');
+    Route::post('/umkm/{user}/takedown', [AdminApiController::class, 'takedown'])->name('api.admin.umkm.takedown');
+    Route::post('/umkm/{user}/suspend', [AdminApiController::class, 'suspendUser'])->name('api.admin.umkm.suspend');
+    Route::post('/umkm/{user}/unsuspend', [AdminApiController::class, 'unsuspendUser'])->name('api.admin.umkm.unsuspend');
     Route::patch('/umkm/{user}/note', [AdminApiController::class, 'saveNote'])->name('api.admin.umkm.note');
     Route::post('/templates', [AdminApiController::class, 'storeTemplate'])->name('api.admin.templates.store');
     Route::put('/templates/{templateId}', [AdminApiController::class, 'updateTemplate'])->name('api.admin.templates.update');

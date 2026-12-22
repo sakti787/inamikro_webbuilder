@@ -36,9 +36,24 @@ class AuthController extends Controller
                 ->onlyInput('email');
         }
 
-        $request->session()->regenerate();
-
         $user = $request->user();
+
+        if ($user?->isSuspended()) {
+            $reason = trim((string) ($user->suspended_reason ?? ''));
+            Auth::logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            $message = $reason !== ''
+                ? "Akun Anda sedang dibekukan oleh admin INAmikro. Alasan: {$reason}"
+                : 'Akun Anda sedang dibekukan oleh admin INAmikro. Hubungi tim pendamping untuk informasi lebih lanjut.';
+
+            return back()
+                ->withErrors(['email' => $message])
+                ->onlyInput('email');
+        }
+
+        $request->session()->regenerate();
         $intended = $request->session()->pull('url.intended');
         $intendedPath = is_string($intended) ? (string) parse_url($intended, PHP_URL_PATH) : '';
         $isAdminPath = $intendedPath === '/admin' || str_starts_with($intendedPath, '/admin/');

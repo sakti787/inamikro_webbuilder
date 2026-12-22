@@ -129,7 +129,8 @@ class SiteApiController extends Controller
                 );
             }
 
-            $autoApprove = AppSetting::autoApproveEnabled();
+            $wasSuspended = $existingSite?->status === 'suspended';
+            $autoApprove = AppSetting::autoApproveEnabled() && ! $wasSuspended;
             $businessName = trim((string) ($content['nama'] ?? '')) ?: (string) $user->business_name;
             $logWho = mb_substr($businessName, 0, 150);
 

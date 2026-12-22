@@ -174,7 +174,7 @@
     toast._t = setTimeout(() => el.classList.remove("show"), 3200);
   }
   function badge(status) {
-    const cls = status === "Tayang" ? "live" : status === "Menunggu" ? "wait" : "draft";
+    const cls = status === "Tayang" ? "live" : status === "Menunggu" ? "wait" : status === "Ditangguhkan" ? "suspended" : "draft";
     return `<span class="badge ${cls}">${h(status)}</span>`;
   }
   function initial(name) {
@@ -262,7 +262,7 @@
       const c = complete(u);
       const nama = displayName(u);
       return `<tr>
-        <td><div class="cell-usaha"><div class="cell-logo">${initial(nama)}</div><div><b>${h(nama)}</b><small>${h(u.email)}</small></div></div></td>
+        <td><div class="cell-usaha"><div class="cell-logo">${initial(nama)}</div><div><b>${h(nama)}${u.is_suspended ? ` <span class="tag-suspended">Akun dibekukan</span>` : ""}</b><small>${h(u.email)}</small></div></div></td>
         <td>${badge(u.status)}</td>
         <td><span class="bar"><i style="width:${c * 25}%"></i></span> <small class="muted">${c}/4</small></td>
         <td><span class="muted" style="font-size:12px">${u.has_site ? h(tpl.name) : "Belum pilih template"}</span></td>
@@ -317,8 +317,35 @@
     $("#detailNote").value = u.note || "";
     $("#detailNote").disabled = noSite;
     $("#btnSaveNote").disabled = noSite;
-    $("#btnApprove").disabled = noSite;
+    $("#btnApprove").disabled = noSite || !!u.is_suspended;
     $("#btnRevise").disabled = noSite;
+
+    const suspendBanner = $("#detailSuspendedBanner");
+    if (suspendBanner) {
+      if (u.is_suspended) {
+        suspendBanner.hidden = false;
+        suspendBanner.innerHTML = `<b>Akun UMKM ini sedang dibekukan.</b>${u.suspended_reason ? ` <span>Alasan: ${h(u.suspended_reason)}</span>` : ""}`;
+      } else if (u.status_key === "suspended") {
+        suspendBanner.hidden = false;
+        suspendBanner.innerHTML = `<b>Situs ini sedang diturunkan (Takedown).</b>${u.revision_note ? ` <span>Alasan: ${h(u.revision_note)}</span>` : ""}`;
+      } else {
+        suspendBanner.hidden = true;
+        suspendBanner.innerHTML = "";
+      }
+    }
+
+    const takedownBtn = $("#btnTakedown");
+    if (takedownBtn) {
+      const canTakedown = !noSite && u.status_key !== "suspended";
+      takedownBtn.disabled = !canTakedown;
+      takedownBtn.textContent = u.status_key === "suspended" ? "Situs sudah diturunkan" : "Turunkan situs (Takedown)";
+    }
+
+    const suspendBtn = $("#btnSuspendUser");
+    if (suspendBtn) {
+      suspendBtn.textContent = u.is_suspended ? "Aktifkan kembali akun UMKM" : "Bekukan akun UMKM";
+      suspendBtn.className = u.is_suspended ? "btn btn-outline btn-sm wide" : "btn btn-danger btn-sm wide";
+    }
 
     $("#detailHistory").innerHTML = (u.history || []).map((x) => `
       <div class="tl-item"><b>${h(x.title)}</b><small>${h(x.t || (x.at ? LOG.timeAgo(x.at) : ""))}</small>${x.text ? `<p>${h(x.text)}</p>` : ""}</div>`).join("") || `<p class="muted" style="font-size:12px">Belum ada riwayat.</p>`;
@@ -995,21 +1022,42 @@
     }
   }
 
-  /* modal alasan revisi */
+  /* modal alasan revisi / takedown / suspend */
   let reasonAction = null;
-  function openReason(id) {
+  function openReason(id, mode = "revise") {
     const u = DB.umkm.find((x) => String(x.id) === String(id));
-    if (u && !u.has_site) {
+    if (mode !== "suspend" && u && !u.has_site) {
       toast("UMKM ini belum membuat draf situs di Studio.");
       return;
     }
-    reasonAction = { id };
+    const cfgMap = {
+      revise: {
+        title: "Minta revisi",
+        desc: "Tulis bagian yang perlu diperbaiki UMKM.",
+        ph: "Contoh: jam buka belum diisi, tolong lengkapi ya.",
+        ok: "Kirim revisi",
+      },
+      takedown: {
+        title: "Turunkan situs (Takedown)",
+        desc: "Situs publik akan langsung dimatikan dan tidak dapat diakses. Tulis alasan penindakan.",
+        ph: "Contoh: Terdeteksi konten terlarang / tidak sesuai ketentuan INAmikro.",
+        ok: "Ya, turunkan situs",
+      },
+      suspend: {
+        title: "Bekukan akun UMKM",
+        desc: "Akun tidak bisa login dan situs publiknya akan langsung diturunkan. Tulis alasan pembekuan.",
+        ph: "Contoh: Penyalahgunaan platform untuk promosi konten ilegal.",
+        ok: "Ya, bekukan akun",
+      },
+    };
+    const cfg = cfgMap[mode] || cfgMap.revise;
+    reasonAction = { id, mode };
     $("#reasonModal").hidden = false;
-    $("#reasonTitle").textContent = "Minta revisi";
-    $("#reasonFor").textContent = "Tulis bagian yang perlu diperbaiki UMKM.";
+    $("#reasonTitle").textContent = cfg.title;
+    $("#reasonFor").textContent = cfg.desc;
     $("#reasonText").value = "";
-    $("#reasonText").placeholder = "Contoh: jam buka belum diisi, tolong lengkapi ya.";
-    $("#reasonOk").textContent = "Kirim revisi";
+    $("#reasonText").placeholder = cfg.ph;
+    $("#reasonOk").textContent = cfg.ok;
     setTimeout(() => $("#reasonText").focus(), 30);
   }
   function closeReason() {
@@ -1027,13 +1075,20 @@
     }
     if (!reasonAction) return;
     const targetId = reasonAction.id;
+    const mode = reasonAction.mode || "revise";
+    const endpointMap = { revise: "revise", takedown: "takedown", suspend: "suspend" };
+    const toastMap = {
+      revise: "Catatan revisi dikirim",
+      takedown: "Situs berhasil diturunkan dari publik",
+      suspend: "Akun UMKM berhasil dibekukan",
+    };
     const okBtn = $("#reasonOk");
     const cancelBtn = $("#reasonCancel");
     okBtn.disabled = true;
     cancelBtn.disabled = true;
 
     try {
-      const res = await apiFetch(`${ROUTES.umkmBase}/${encodeURIComponent(targetId)}/revise`, {
+      const res = await apiFetch(`${ROUTES.umkmBase}/${encodeURIComponent(targetId)}/${endpointMap[mode] || "revise"}`, {
         method: "POST",
         body: JSON.stringify({ reason: txt }),
       });
@@ -1041,9 +1096,9 @@
       applyMutationLogs(res?.logs);
       closeReason();
       render();
-      toast("Catatan revisi dikirim");
+      toast(toastMap[mode] || "Berhasil diperbarui");
     } catch (err) {
-      toast(err.message || "Gagal mengirim catatan revisi.");
+      toast(err.message || "Gagal memproses tindakan.");
     } finally {
       okBtn.disabled = false;
       cancelBtn.disabled = false;
@@ -1091,7 +1146,34 @@
     if (detailId != null) approve(detailId, $("#btnApprove"));
   });
   $("#btnRevise").addEventListener("click", () => {
-    if (detailId != null) openReason(detailId);
+    if (detailId != null) openReason(detailId, "revise");
+  });
+  $("#btnTakedown")?.addEventListener("click", () => {
+    if (detailId != null) openReason(detailId, "takedown");
+  });
+  $("#btnSuspendUser")?.addEventListener("click", async () => {
+    if (detailId == null) return;
+    const u = DB.umkm.find((x) => String(x.id) === String(detailId));
+    if (!u) return;
+    if (!u.is_suspended) {
+      openReason(detailId, "suspend");
+      return;
+    }
+    const btn = $("#btnSuspendUser");
+    btn.disabled = true;
+    try {
+      const res = await apiFetch(`${ROUTES.umkmBase}/${encodeURIComponent(u.id)}/unsuspend`, {
+        method: "POST",
+      });
+      if (res?.umkm) upsertUmkm(res.umkm);
+      applyMutationLogs(res?.logs);
+      render();
+      toast("Akun UMKM diaktifkan kembali");
+    } catch (err) {
+      toast(err.message || "Gagal mengaktifkan kembali akun.");
+    } finally {
+      btn.disabled = false;
+    }
   });
 
   /* filter UMKM */

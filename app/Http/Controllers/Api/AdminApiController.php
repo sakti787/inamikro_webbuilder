@@ -84,7 +84,7 @@ class AdminApiController extends Controller
         $slug = $site?->slug ?? $user->slug;
         $statusKey = $site !== null ? (string) $site->status : 'draft';
 
-        if (! in_array($statusKey, ['published', 'pending', 'draft'], true)) {
+        if (! in_array($statusKey, ['published', 'pending', 'draft', 'suspended'], true)) {
             $statusKey = 'draft';
         }
 
@@ -116,6 +116,8 @@ class AdminApiController extends Controller
             'public_url' => url('/'.$slug),
             'status' => self::statusLabel($statusKey),
             'status_key' => $statusKey,
+            'is_suspended' => $user->isSuspended(),
+            'suspended_reason' => $user->suspended_reason,
             'changed' => $site?->updated_at?->locale('id')->diffForHumans() ?? 'Belum ada draf',
             'updated_at' => $site?->updated_at?->toIso8601String(),
             'note' => $site?->admin_note ?? '',
@@ -264,6 +266,113 @@ class AdminApiController extends Controller
                 $reason,
                 'revise',
             );
+        });
+
+        return $this->umkmMutationResponse($user);
+    }
+
+    /**
+     * Immediately take down a UMKM site from public access and log a security event.
+     */
+    public function takedown(ReviseSiteRequest $request, User $user): JsonResponse
+    {
+        $site = $this->resolveUmkmSite($user);
+        $reason = (string) $request->validated('reason');
+        /** @var User $admin */
+        $admin = $request->user();
+
+        DB::transaction(function () use ($user, $site, $admin, $reason): void {
+            $site->update([
+                'status' => 'suspended',
+                'revision_note' => $reason,
+            ]);
+
+            $this->recordModeration(
+                $user,
+                $site,
+                $admin,
+                'Situs diturunkan (Takedown)',
+                $reason,
+                'security',
+            );
+        });
+
+        return $this->umkmMutationResponse($user);
+    }
+
+    /**
+     * Suspend a UMKM user account and immediately take down their live or pending site.
+     */
+    public function suspendUser(ReviseSiteRequest $request, User $user): JsonResponse
+    {
+        if ($user->role !== 'umkm') {
+            abort(404);
+        }
+
+        $reason = (string) $request->validated('reason');
+        /** @var User $admin */
+        $admin = $request->user();
+
+        DB::transaction(function () use ($user, $admin, $reason): void {
+            $user->update([
+                'suspended_at' => now(),
+                'suspended_reason' => $reason,
+            ]);
+
+            $site = $user->site()->first();
+            if ($site !== null && in_array($site->status, ['published', 'pending'], true)) {
+                $site->update([
+                    'status' => 'suspended',
+                    'revision_note' => $reason,
+                ]);
+
+                SiteHistory::create([
+                    'site_id' => $site->id,
+                    'actor_id' => $admin->id,
+                    'title' => 'Situs diturunkan (Akun dibekukan)',
+                    'description' => $reason,
+                ]);
+            }
+
+            AdminLog::create([
+                'actor_id' => $admin->id,
+                'title' => 'Akun UMKM dibekukan',
+                'description' => $reason,
+                'who' => self::umkmDisplayName($user, $site),
+                'kind' => 'security',
+            ]);
+        });
+
+        return $this->umkmMutationResponse($user);
+    }
+
+    /**
+     * Lift suspension from a UMKM user account and log the action.
+     */
+    public function unsuspendUser(Request $request, User $user): JsonResponse
+    {
+        if ($user->role !== 'umkm') {
+            abort(404);
+        }
+
+        /** @var User $admin */
+        $admin = $request->user();
+
+        DB::transaction(function () use ($user, $admin): void {
+            $user->update([
+                'suspended_at' => null,
+                'suspended_reason' => null,
+            ]);
+
+            $site = $user->site()->first();
+
+            AdminLog::create([
+                'actor_id' => $admin->id,
+                'title' => 'Akun UMKM diaktifkan kembali',
+                'description' => 'Pembekuan akun dicabut oleh admin pendamping.',
+                'who' => self::umkmDisplayName($user, $site),
+                'kind' => 'security',
+            ]);
         });
 
         return $this->umkmMutationResponse($user);
@@ -790,6 +899,7 @@ class AdminApiController extends Controller
         return match ($statusKey) {
             'published' => 'Tayang',
             'pending' => 'Menunggu',
+            'suspended' => 'Ditangguhkan',
             default => 'Draf',
         };
     }

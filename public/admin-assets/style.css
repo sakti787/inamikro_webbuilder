@@ -291,6 +291,17 @@ button.avatar:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 .badge.wait{background:var(--amber-soft);color:var(--amber)}
 .badge.live{background:var(--green-soft);color:var(--green)}
 .badge.draft{background:#f1f5f9;color:#64748b}
+.badge.suspended{background:#fee2e2;color:#b91c1c}
+.tag-suspended{
+  display:inline-block;margin-left:6px;padding:2px 7px;border-radius:999px;
+  background:#fee2e2;color:#991b1b;font-size:10px;font-weight:800;vertical-align:middle;
+}
+.detail-suspend-banner{
+  margin-top:14px;padding:12px 15px;border-radius:12px;
+  background:#fef2f2;border:1px solid #fecaca;color:#991b1b;font-size:12.5px;line-height:1.5;
+}
+.detail-suspend-banner[hidden]{display:none!important}
+.security-actions{display:flex;flex-direction:column;gap:8px;padding:16px 20px 18px}
 .bar{width:96px;height:7px;border-radius:999px;background:#eef2f7;overflow:hidden;display:inline-block;vertical-align:middle}
 .bar > i{display:block;height:100%;border-radius:999px;background:var(--brand)}
 

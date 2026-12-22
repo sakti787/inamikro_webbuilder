@@ -196,6 +196,7 @@
           <button class="chip" data-status="Menunggu" type="button">Menunggu</button>
           <button class="chip" data-status="Tayang" type="button">Tayang</button>
           <button class="chip" data-status="Draf" type="button">Draf</button>
+          <button class="chip" data-status="Ditangguhkan" type="button">Ditangguhkan</button>
         </div>
       </div>
       <div class="panel table-wrap"><table class="table"><thead><tr><th>Usaha</th><th>Status</th><th>Kelengkapan</th><th>Template</th><th>Diubah</th><th></th></tr></thead><tbody id="umkmRows"></tbody></table></div>
@@ -217,6 +218,7 @@
           </a>
         </div>
         <p class="lead" id="detailMeta"></p>
+        <div class="detail-suspend-banner" id="detailSuspendedBanner" hidden></div>
       </div>
       <div class="detail-grid">
         <div>
@@ -236,6 +238,13 @@
             <textarea class="input" id="detailNote" rows="4" placeholder="Tulis catatan untuk tim, misalnya: nomor WA belum aktif."></textarea>
             <div class="row-actions"><button class="btn btn-outline btn-sm" id="btnSaveNote" type="button">Simpan catatan</button><button class="btn btn-primary btn-sm" id="btnApprove" type="button">Setujui tayang</button></div>
             <button class="btn btn-ghost btn-sm wide" id="btnRevise" type="button">Minta revisi ke UMKM</button>
+          </div>
+          <div class="panel">
+            <div class="panel-head"><b>Keamanan &amp; penindakan</b><span class="muted">Antisipasi penyalahgunaan</span></div>
+            <div class="security-actions">
+              <button class="btn btn-danger btn-sm wide" id="btnTakedown" type="button">Turunkan situs (Takedown)</button>
+              <button class="btn btn-outline btn-sm wide" id="btnSuspendUser" type="button">Bekukan akun UMKM</button>
+            </div>
           </div>
           <div class="panel">
             <div class="panel-head"><b>Riwayat pendampingan</b></div>
