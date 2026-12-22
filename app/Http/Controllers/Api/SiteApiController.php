@@ -49,7 +49,9 @@ class SiteApiController extends Controller
             'Simpan draf',
         );
 
-        $site = DB::transaction(function () use ($user, $validated): Site {
+        $remoderationTriggered = false;
+
+        $site = DB::transaction(function () use ($user, $validated, &$remoderationTriggered): Site {
             $existingSite = $user->site()->lockForUpdate()->first();
             $content = $validated['content'];
 
@@ -70,6 +72,30 @@ class SiteApiController extends Controller
                     ? SiteHtmlSanitizer::sanitize($incomingHtml, $siteName)
                     : null;
             } elseif ($existingSite->status === 'published') {
+                $previousContent = is_array($existingSite->content) ? $existingSite->content : [];
+                $baitCheck = ContentModerationService::detectBaitAndSwitch(
+                    $previousContent,
+                    $content,
+                    $hasIncomingHtml ? $incomingHtml : null,
+                );
+
+                if ($baitCheck['requires_review']) {
+                    $remoderationTriggered = true;
+                    $attributes['status'] = 'pending';
+                    if ($hasIncomingHtml) {
+                        $attributes['rendered_html'] = SiteHtmlSanitizer::sanitize($incomingHtml, $siteName);
+                    }
+
+                    $site = $user->site()->updateOrCreate(
+                        ['user_id' => $user->id],
+                        $attributes,
+                    );
+
+                    $this->recordRemoderationAlert($user, $site, $siteName, (string) $baitCheck['reason']);
+
+                    return $site;
+                }
+
                 if ($hasIncomingHtml && SaveSiteRequest::hasCompletePublishContent($content)) {
                     $attributes['rendered_html'] = SiteHtmlSanitizer::sanitize($incomingHtml, $siteName);
                 }
@@ -87,6 +113,7 @@ class SiteApiController extends Controller
             'site' => $site->fresh(),
             'slug' => $user->slug,
             'public_url' => url('/'.$user->slug),
+            'remoderation_triggered' => $remoderationTriggered,
         ]);
     }
 
@@ -105,7 +132,9 @@ class SiteApiController extends Controller
             'Publikasi',
         );
 
-        $site = DB::transaction(function () use ($user, $validated): Site {
+        $remoderationTriggered = false;
+
+        $site = DB::transaction(function () use ($user, $validated, &$remoderationTriggered): Site {
             $existingSite = $user->site()->lockForUpdate()->first();
             $content = $validated['content'];
             $siteName = trim((string) ($content['nama'] ?? '')) ?: (string) $user->business_name;
@@ -121,6 +150,27 @@ class SiteApiController extends Controller
             ];
 
             if ($existingSite?->status === 'published') {
+                $previousContent = is_array($existingSite->content) ? $existingSite->content : [];
+                $baitCheck = ContentModerationService::detectBaitAndSwitch(
+                    $previousContent,
+                    $content,
+                    (string) $validated['rendered_html'],
+                );
+
+                if ($baitCheck['requires_review']) {
+                    $remoderationTriggered = true;
+                    $attributes['status'] = 'pending';
+
+                    $site = $user->site()->updateOrCreate(
+                        ['user_id' => $user->id],
+                        $attributes,
+                    );
+
+                    $this->recordRemoderationAlert($user, $site, $siteName, (string) $baitCheck['reason']);
+
+                    return $site;
+                }
+
                 $attributes['status'] = 'published';
 
                 return $user->site()->updateOrCreate(
@@ -130,7 +180,8 @@ class SiteApiController extends Controller
             }
 
             $wasSuspended = $existingSite?->status === 'suspended';
-            $autoApprove = AppSetting::autoApproveEnabled() && ! $wasSuspended;
+            $softSignals = ContentModerationService::inspectSuspiciousSignals($content, (string) $validated['rendered_html']);
+            $autoApprove = AppSetting::autoApproveEnabled() && ! $wasSuspended && ! $softSignals['suspicious'];
             $businessName = trim((string) ($content['nama'] ?? '')) ?: (string) $user->business_name;
             $logWho = mb_substr($businessName, 0, 150);
 
@@ -145,6 +196,13 @@ class SiteApiController extends Controller
                 ['user_id' => $user->id],
                 $attributes,
             );
+
+            if ($softSignals['suspicious']) {
+                $remoderationTriggered = true;
+                $this->recordRemoderationAlert($user, $site, $businessName, (string) $softSignals['reason']);
+
+                return $site;
+            }
 
             SiteHistory::create([
                 'site_id' => $site->id,
@@ -172,6 +230,7 @@ class SiteApiController extends Controller
             'site' => $site->fresh(),
             'slug' => $user->slug,
             'public_url' => url('/'.$user->slug),
+            'remoderation_triggered' => $remoderationTriggered,
         ]);
     }
 
@@ -229,5 +288,37 @@ class SiteApiController extends Controller
         throw ValidationException::withMessages([
             'content' => [(string) $moderation['reason']],
         ]);
+    }
+
+    /**
+     * Record a re-moderation event in site history and admin security logs (throttled per user).
+     */
+    private function recordRemoderationAlert(User $user, Site $site, string $businessName, string $reason): void
+    {
+        $logWho = mb_substr($businessName !== '' ? $businessName : (string) $user->name, 0, 150);
+
+        SiteHistory::create([
+            'site_id' => $site->id,
+            'actor_id' => $user->id,
+            'title' => 'Perubahan perlu ditinjau ulang',
+            'description' => $reason,
+        ]);
+
+        $recentAlert = AdminLog::query()
+            ->where('actor_id', $user->id)
+            ->where('kind', 'security')
+            ->where('title', 'Perubahan situs perlu ditinjau ulang')
+            ->where('created_at', '>=', now()->subMinutes(5))
+            ->exists();
+
+        if (! $recentAlert) {
+            AdminLog::create([
+                'actor_id' => $user->id,
+                'title' => 'Perubahan situs perlu ditinjau ulang',
+                'description' => $reason,
+                'who' => $logWho,
+                'kind' => 'security',
+            ]);
+        }
     }
 }

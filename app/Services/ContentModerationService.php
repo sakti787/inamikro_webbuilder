@@ -42,6 +42,164 @@ class ContentModerationService
     ];
 
     /**
+     * Soft-signal suspicious phrases that trigger mandatory manual Admin review (re-moderation)
+     * rather than hard blocking, preventing disguised gambling/scam bait-and-switch edits.
+     *
+     * @var array<int, array{pattern: string, label: string}>
+     */
+    private const array SUSPICIOUS_REVIEW_PATTERNS = [
+        ['pattern' => '/\b(bonus\s*new\s*member|bonus\s*deposit|minimal\s*depo|depo\s*awal|deposit\s*awal)\b/iu', 'label' => 'istilah deposit/bonus mencurigakan'],
+        ['pattern' => '/\b(link\s*alternatif|daftar\s*vip|vip\s*member|akses\s*vip\s*24\s*jam)\b/iu', 'label' => 'tautan/keanggotaan mencurigakan'],
+        ['pattern' => '/\b(withdraw|wd\s*cepat|cair\s*instan|pinjaman\s*cepat\s*cair|tanpa\s*jaminan)\b/iu', 'label' => 'istilah penarikan/pinjaman mencurigakan'],
+        ['pattern' => '/\b(pola\s*gampang\s*menang|bocoran\s*hari\s*ini|garansi\s*menang|auto\s*profit|profit\s*harian|cuan\s*cepat)\b/iu', 'label' => 'klaim keuntungan mencurigakan'],
+    ];
+
+    /**
+     * Inspect content for soft-signal suspicious terms that require manual Admin verification.
+     *
+     * @param  array<string, mixed>  $content
+     * @return array{suspicious: bool, matches: array<int, string>, reason: string|null}
+     */
+    public static function inspectSuspiciousSignals(array $content, ?string $renderedHtml = null): array
+    {
+        $corpus = self::collectCorpus($content, $renderedHtml);
+        if ($corpus === '') {
+            return ['suspicious' => false, 'matches' => [], 'reason' => null];
+        }
+
+        $decoded = self::decodeLeetspeak($corpus);
+        $foundLabels = [];
+
+        foreach (self::SUSPICIOUS_REVIEW_PATTERNS as $rule) {
+            if (preg_match($rule['pattern'], $corpus) === 1 || preg_match($rule['pattern'], $decoded) === 1) {
+                $foundLabels[$rule['label']] = true;
+            }
+        }
+
+        if ($foundLabels === []) {
+            return ['suspicious' => false, 'matches' => [], 'reason' => null];
+        }
+
+        $matches = array_keys($foundLabels);
+        $labelList = implode(', ', $matches);
+
+        return [
+            'suspicious' => true,
+            'matches' => $matches,
+            'reason' => "Terdeteksi frasa mencurigakan ({$labelList}) yang memerlukan verifikasi manual admin.",
+        ];
+    }
+
+    /**
+     * Detect whether an edit to an already-published site constitutes a major identity/content pivot
+     * (bait-and-switch) or introduces suspicious soft-signal terms requiring Admin re-moderation.
+     *
+     * @param  array<string, mixed>  $previousContent
+     * @param  array<string, mixed>  $newContent
+     * @return array{requires_review: bool, reason: string|null}
+     */
+    public static function detectBaitAndSwitch(
+        array $previousContent,
+        array $newContent,
+        ?string $newRenderedHtml = null,
+    ): array {
+        $signals = self::inspectSuspiciousSignals($newContent, $newRenderedHtml);
+        if ($signals['suspicious']) {
+            return [
+                'requires_review' => true,
+                'reason' => $signals['reason'],
+            ];
+        }
+
+        $oldName = self::normalizeCompareText((string) ($previousContent['nama'] ?? ''));
+        $newName = self::normalizeCompareText((string) ($newContent['nama'] ?? ''));
+
+        if ($oldName === '' || $newName === '') {
+            return ['requires_review' => false, 'reason' => null];
+        }
+
+        $nameChangedDrastically = ! str_contains($newName, $oldName)
+            && ! str_contains($oldName, $newName)
+            && self::textSimilarity($oldName, $newName) < 40.0;
+
+        if (! $nameChangedDrastically) {
+            return ['requires_review' => false, 'reason' => null];
+        }
+
+        $secondaryChanges = 0;
+
+        foreach (['tagline', 'deskripsi'] as $field) {
+            $oldVal = self::normalizeCompareText((string) ($previousContent[$field] ?? ''));
+            $newVal = self::normalizeCompareText((string) ($newContent[$field] ?? ''));
+            if ($oldVal !== '' && $newVal !== '' && self::textSimilarity($oldVal, $newVal) < 35.0) {
+                $secondaryChanges++;
+            }
+        }
+
+        $oldProducts = self::productNamesText($previousContent['produk'] ?? null);
+        $newProducts = self::productNamesText($newContent['produk'] ?? null);
+        if ($oldProducts !== '' && $newProducts !== '' && self::textSimilarity($oldProducts, $newProducts) < 35.0) {
+            $secondaryChanges++;
+        }
+
+        if ($secondaryChanges >= 2) {
+            return [
+                'requires_review' => true,
+                'reason' => "Perubahan besar pada identitas dan konten situs terdeteksi (dari \"{$previousContent['nama']}\" menjadi \"{$newContent['nama']}\"). Situs masuk antrian tinjauan ulang admin.",
+            ];
+        }
+
+        return ['requires_review' => false, 'reason' => null];
+    }
+
+    /**
+     * Compute percentage text similarity (0..100) between two normalized strings.
+     */
+    private static function textSimilarity(string $a, string $b): float
+    {
+        if ($a === $b) {
+            return 100.0;
+        }
+
+        $percent = 0.0;
+        similar_text($a, $b, $percent);
+
+        return $percent;
+    }
+
+    /**
+     * Normalize text for structural change comparison.
+     */
+    private static function normalizeCompareText(string $value): string
+    {
+        $collapsed = preg_replace('/\s+/u', ' ', trim(mb_strtolower($value))) ?? '';
+
+        return $collapsed;
+    }
+
+    /**
+     * Join non-empty product names into a single comparable string.
+     */
+    private static function productNamesText(mixed $products): string
+    {
+        if (! is_array($products)) {
+            return '';
+        }
+
+        $names = [];
+        foreach ($products as $item) {
+            if (is_array($item) && isset($item['nama']) && is_string($item['nama'])) {
+                $n = self::normalizeCompareText($item['nama']);
+                if ($n !== '') {
+                    $names[] = $n;
+                }
+            }
+        }
+
+        return implode(' ', $names);
+    }
+
+    /**
      * Inspect site content and optional rendered HTML for prohibited gambling, illegal, or adult material.
      *
      * @param  array<string, mixed>  $content

@@ -945,4 +945,84 @@ HTML;
             'kind' => 'security',
         ]);
     }
+
+    public function test_bait_and_switch_overhaul_or_suspicious_signals_on_published_site_trigger_remoderation(): void
+    {
+        AppSetting::setValue('auto_approve', '1');
+
+        $user = User::factory()->create([
+            'business_name' => 'Warung Mie Ayam Bakso',
+            'slug' => 'warung-mie-ayam-bakso',
+        ]);
+        $site = Site::factory()->for($user)->published()->create([
+            'template_id' => 'warung',
+            'slug' => $user->slug,
+            'content' => $this->validSitePayload([
+                'content' => [
+                    'nama' => 'Warung Mie Ayam Bakso',
+                    'tagline' => 'Mie ayam halal buatan sendiri setiap pagi',
+                    'deskripsi' => 'Menyediakan mie ayam dan bakso urat asli Wonogiri dengan kuah gurih.',
+                    'produk' => [
+                        ['nama' => 'Mie Ayam Bakso', 'harga' => '18000', 'ket' => 'Porsi jumbo'],
+                        ['nama' => 'Es Teh Manis', 'harga' => '5000', 'ket' => 'Segar'],
+                    ],
+                ],
+            ])['content'],
+            'rendered_html' => '<!doctype html><html><body><h1>Warung Mie Ayam Bakso</h1></body></html>',
+        ]);
+
+        // 1. Small normal update keeps site published immediately
+        $minorEdit = $this->actingAs($user)->postJson('/api/site/publish', $this->validSitePayload([
+            'content' => [
+                'nama' => 'Warung Mie Ayam Bakso Pak Budi',
+                'tagline' => 'Mie ayam halal buatan sendiri setiap pagi',
+                'deskripsi' => 'Menyediakan mie ayam dan bakso urat asli Wonogiri dengan kuah gurih.',
+                'produk' => [
+                    ['nama' => 'Mie Ayam Bakso', 'harga' => '20000', 'ket' => 'Porsi jumbo'],
+                ],
+            ],
+        ]));
+        $minorEdit->assertOk();
+        $minorEdit->assertJsonPath('site.status', 'published');
+        $minorEdit->assertJsonPath('remoderation_triggered', false);
+
+        // 2. Major bait-and-switch pivot pulls site out of public into pending review
+        $pivotRes = $this->actingAs($user)->postJson('/api/site/publish', $this->validSitePayload([
+            'content' => [
+                'nama' => 'Klub Bintang Sembilan',
+                'tagline' => 'Gabung komunitas eksklusif 24 jam nonstop',
+                'deskripsi' => 'Hubungi admin kami untuk registrasi cepat dan akses ruang khusus member.',
+                'produk' => [
+                    ['nama' => 'Akses Ruangan Eksklusif', 'harga' => '100000', 'ket' => 'Daftar instan'],
+                ],
+            ],
+            'rendered_html' => '<!doctype html><html><body><h1>Klub Bintang Sembilan</h1></body></html>',
+        ]));
+
+        $pivotRes->assertOk();
+        $pivotRes->assertJsonPath('site.status', 'pending');
+        $pivotRes->assertJsonPath('remoderation_triggered', true);
+        $this->assertSame('pending', $site->fresh()?->status);
+        $this->get('/warung-mie-ayam-bakso')->assertNotFound();
+        $this->assertDatabaseHas('admin_logs', [
+            'actor_id' => $user->id,
+            'title' => 'Perubahan situs perlu ditinjau ulang',
+            'kind' => 'security',
+        ]);
+
+        // 3. Soft-signal suspicious phrase forces manual pending review even with auto_approve=1
+        $newUser = User::factory()->create([
+            'business_name' => 'Kopi Santai',
+            'slug' => 'kopi-santai-cek',
+        ]);
+        $softSignalRes = $this->actingAs($newUser)->postJson('/api/site/publish', $this->validSitePayload([
+            'content' => [
+                'nama' => 'Kopi Santai',
+                'tagline' => 'Promo bonus new member dan link alternatif resmi',
+            ],
+        ]));
+        $softSignalRes->assertOk();
+        $softSignalRes->assertJsonPath('site.status', 'pending');
+        $softSignalRes->assertJsonPath('remoderation_triggered', true);
+    }
 }

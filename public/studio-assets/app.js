@@ -1124,6 +1124,9 @@ function persistDraft(seq) {
           renderRevisionNotice();
           syncProgressStep();
         }
+        if (res?.remoderation_triggered) {
+          toast("Perubahan besar/mencurigakan terdeteksi — situs masuk antrian tinjauan ulang admin.");
+        }
         if (el) {
           const jam = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
           el.textContent =
@@ -1231,9 +1234,11 @@ function openAdminSupport() {
 function notifyPublishResult(res) {
   const isPending = (res?.site?.status || currentSite?.status) === "pending";
   toast(
-    isPending
-      ? "Pengajuan publikasi terkirim. Menunggu persetujuan admin."
-      : "Situs berhasil dipublikasikan ke " + (res?.public_url || CFG.publicSiteUrl || "")
+    res?.remoderation_triggered
+      ? "Perubahan besar/mencurigakan terdeteksi. Situs masuk antrian tinjauan ulang admin."
+      : isPending
+        ? "Pengajuan publikasi terkirim. Menunggu persetujuan admin."
+        : "Situs berhasil dipublikasikan ke " + (res?.public_url || CFG.publicSiteUrl || "")
   );
   return isPending;
 }
