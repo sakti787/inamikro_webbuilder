@@ -118,21 +118,15 @@
       </div>
 
       <div class="grid" id="templateGrid"></div>
-
-      <div class="banner">
-        <div>
-          <span class="eyebrow eyebrow-light">Benefit anggota</span>
-          <h3>Sudah punya situs dari pendamping INAmikro?</h3>
-          <p>Hubungkan domain dan kelola kontennya dari studio ini.</p>
-        </div>
-        <button class="btn btn-light" type="button" id="btnConnectSite">Hubungkan situs</button>
-      </div>
     </div>
 
     <!-- ============ EDITOR ============ -->
     <div class="view" id="view-editor" hidden>
       <div class="editor-bar">
-        <button class="btn editor-back" id="btnBack" type="button" title="Kembali ke galeri template">← Kembali</button>
+        <button class="btn editor-back" id="btnBack" type="button" title="Kembali ke galeri template">
+          <svg class="back-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+          <span>Kembali</span>
+        </button>
         <span class="editor-sep" aria-hidden="true"></span>
         <div class="editor-title">
           <b id="edTemplateName">Template</b>
@@ -246,19 +240,51 @@
         <details class="faq"><summary>Bagaimana cara mempublikasikannya?</summary><p>Lengkapi 4 item checklist di editor lalu klik <b>Publikasikan</b>. Alamat situsmu aktif di <b>{{ $publicSiteUrl }}</b>.</p></details>
         <details class="faq"><summary>Bagaimana cara masuk ke akun?</summary><p>Memakai email dan kata sandi akun UMKM yang kamu daftarkan saat membuat akun INAweb Studio.</p></details>
       </div>
-
-      <div class="banner">
-        <div>
-          <span class="eyebrow eyebrow-light">Masih bingung?</span>
-          <h3>Tim pendamping INAmikro siap membantu</h3>
-          <p>Tanyakan cara mengisi konten atau upload foto lewat admin pendamping.</p>
-        </div>
-        <button class="btn btn-light" type="button" id="guideAsk">Tanya admin</button>
-      </div>
     </div>
 
   </section>
 </main>
+
+<div class="modal-backdrop tpl-prev-backdrop" id="tplPreviewModal" hidden>
+  <div class="tpl-prev-dialog" role="dialog" aria-modal="true" aria-labelledby="tplPrevName">
+    <div class="tpl-prev-head">
+      <div class="tpl-prev-id">
+        <span class="tpl-prev-swatch" id="tplPrevSwatch"></span>
+        <div class="tpl-prev-copy">
+          <div class="tpl-prev-title-row">
+            <h2 id="tplPrevName">Pratinjau Template</h2>
+            <span class="tpl-prev-cat" id="tplPrevCat">Kuliner</span>
+          </div>
+          <p id="tplPrevBlurb">Contoh tampilan situs sebelum kamu edit.</p>
+        </div>
+      </div>
+
+      <div class="tpl-prev-center">
+        <div class="seg" id="tplPrevDevice" role="group" aria-label="Ukuran layar pratinjau">
+          <button class="seg-btn is-active" data-prev-device="desktop" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            <span>Desktop</span>
+          </button>
+          <button class="seg-btn" data-prev-device="mobile" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+            <span>Ponsel</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="tpl-prev-actions">
+        <button class="btn btn-primary btn-sm" id="tplPrevUse" type="button">Pakai template ini</button>
+        <button class="tpl-prev-close" id="tplPrevClose" type="button" aria-label="Tutup pratinjau">&times;</button>
+      </div>
+    </div>
+
+    <div class="tpl-prev-stage" id="tplPrevStage">
+      <div class="tpl-prev-frame-wrap" id="tplPrevWrap">
+        <iframe id="tplPrevFrame" class="tpl-prev-frame" title="Pratinjau contoh situs template"></iframe>
+      </div>
+    </div>
+  </div>
+</div>
 
 <div class="modal-backdrop" id="confirmModal" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmText">

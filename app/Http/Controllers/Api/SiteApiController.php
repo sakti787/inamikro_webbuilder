@@ -53,18 +53,19 @@ class SiteApiController extends Controller
 
             $incomingHtml = $validated['rendered_html'] ?? null;
             $hasIncomingHtml = is_string($incomingHtml) && trim($incomingHtml) !== '';
+            $siteName = trim((string) ($content['nama'] ?? '')) ?: (string) $user->business_name;
 
             if ($existingSite === null) {
                 $attributes['status'] = 'draft';
                 $attributes['rendered_html'] = $hasIncomingHtml
-                    ? SiteHtmlSanitizer::sanitize($incomingHtml)
+                    ? SiteHtmlSanitizer::sanitize($incomingHtml, $siteName)
                     : null;
             } elseif ($existingSite->status === 'published') {
                 if ($hasIncomingHtml && SaveSiteRequest::hasCompletePublishContent($content)) {
-                    $attributes['rendered_html'] = SiteHtmlSanitizer::sanitize($incomingHtml);
+                    $attributes['rendered_html'] = SiteHtmlSanitizer::sanitize($incomingHtml, $siteName);
                 }
             } elseif ($hasIncomingHtml) {
-                $attributes['rendered_html'] = SiteHtmlSanitizer::sanitize($incomingHtml);
+                $attributes['rendered_html'] = SiteHtmlSanitizer::sanitize($incomingHtml, $siteName);
             }
 
             return $user->site()->updateOrCreate(
@@ -92,7 +93,8 @@ class SiteApiController extends Controller
         $site = DB::transaction(function () use ($user, $validated): Site {
             $existingSite = $user->site()->lockForUpdate()->first();
             $content = $validated['content'];
-            $sanitizedHtml = SiteHtmlSanitizer::sanitize($validated['rendered_html']);
+            $siteName = trim((string) ($content['nama'] ?? '')) ?: (string) $user->business_name;
+            $sanitizedHtml = SiteHtmlSanitizer::sanitize($validated['rendered_html'], $siteName);
 
             $attributes = [
                 'template_id' => $validated['template_id'],

@@ -140,6 +140,8 @@ class AdminApiController extends Controller
             'text' => $log->description ?? '',
             'who' => $log->who,
             'kind' => $log->kind,
+            'actor' => $log->actor?->name,
+            'actor_role' => $log->actor?->role,
             'at' => $log->created_at?->toIso8601String(),
         ];
     }
@@ -153,13 +155,37 @@ class AdminApiController extends Controller
     }
 
     /**
-     * Return paginated admin activity logs (8 entries per page, newest first).
+     * Return paginated admin activity logs (8 entries per page by default, newest first)
+     * with optional search (`q`) and category (`kind`) filters.
      */
-    public function logs(): JsonResponse
+    public function logs(Request $request): JsonResponse
     {
-        $paginator = AdminLog::query()
-            ->latest('id')
-            ->paginate(8);
+        $query = AdminLog::query()
+            ->with('actor:id,name,role')
+            ->latest('id');
+
+        $kind = trim((string) $request->query('kind', ''));
+        if ($kind !== '' && $kind !== 'semua') {
+            if ($kind === 'approve') {
+                $query->whereIn('kind', ['approve', 'auto']);
+            } elseif (in_array($kind, ['auto', 'revise', 'note', 'template', 'settings', 'general'], true)) {
+                $query->where('kind', $kind);
+            }
+        }
+
+        $search = trim((string) $request->query('q', ''));
+        if ($search !== '') {
+            $like = '%'.$search.'%';
+            $query->where(function ($builder) use ($like): void {
+                $builder->where('title', 'like', $like)
+                    ->orWhere('description', 'like', $like)
+                    ->orWhere('who', 'like', $like)
+                    ->orWhereHas('actor', fn ($actorQ) => $actorQ->where('name', 'like', $like));
+            });
+        }
+
+        $perPage = min(max((int) $request->query('per_page', 8), 1), 200);
+        $paginator = $query->paginate($perPage);
 
         $items = $paginator->getCollection()
             ->map(fn (AdminLog $log): array => self::formatLogItem($log))
@@ -689,6 +715,7 @@ class AdminApiController extends Controller
     private static function recentLogsPayload(int $limit = 200): array
     {
         return AdminLog::query()
+            ->with('actor:id,name,role')
             ->latest('id')
             ->limit($limit)
             ->get()

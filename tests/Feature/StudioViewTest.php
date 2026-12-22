@@ -166,7 +166,6 @@ class StudioViewTest extends TestCase
         $this->assertStringContainsString('activeTemplates', $appJs);
         $this->assertStringContainsString('Pengajuan publikasi terkirim. Menunggu persetujuan admin.', $appJs);
         $this->assertStringContainsString('Nomor WhatsApp pendamping belum diatur.', $appJs);
-        $this->assertStringContainsString('Fitur segera hadir.', $appJs);
         $this->assertStringNotContainsString('localStorage', $appJs);
     }
 

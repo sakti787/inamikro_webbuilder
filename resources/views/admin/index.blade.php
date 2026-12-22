@@ -19,7 +19,6 @@
   <a class="brand" href="#" data-view="dashboard">
     <img src="{{ asset('images/logo.png') }}" alt="INAmikro" class="brand-logo" />
   </a>
-  <span class="role-chip">Panel Pendamping</span>
   <div class="topbar-right">
     <div class="profile-wrap">
       <button
@@ -67,14 +66,86 @@
 <div class="layout">
   <aside class="rail">
     <div class="rail-label">MENU ADMIN</div>
-    <nav class="side-nav" id="sideNav">
-      <button class="side-link is-active" data-view="dashboard" type="button"><span>▦</span>Beranda</button>
-      <button class="side-link" data-view="umkm" type="button"><span>▤</span>UMKM</button>
-      <button class="side-link" data-view="antrean" type="button"><span>✓</span>Antrean tayang <b class="nav-count" id="navQueue">0</b></button>
-      <button class="side-link" data-view="log" type="button"><span>◷</span>Aktivitas</button>
-      <button class="side-link" data-view="template" type="button"><span>▧</span>Template</button>
-      <button class="side-link" data-view="statistik" type="button"><span>▥</span>Statistik</button>
-      <button class="side-link" data-view="pengaturan" type="button"><span>⚙</span>Pengaturan</button>
+    <nav class="side-nav" id="sideNav" aria-label="Navigasi admin">
+      <button class="side-link is-active" data-view="dashboard" type="button">
+        <span class="side-ico" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        </span>
+        <span class="side-txt">Beranda</span>
+      </button>
+
+      <div class="nav-group is-open" data-nav-group="umkm">
+        <button class="nav-group-toggle" type="button" aria-expanded="true">
+          <span class="side-ico" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8"/></svg>
+          </span>
+          <span class="side-txt">Kelola UMKM</span>
+          <svg class="nav-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="nav-sub">
+          <button class="side-link side-sublink" data-view="umkm" type="button">
+            <span class="side-ico" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </span>
+            <span class="side-txt">Daftar UMKM</span>
+          </button>
+          <button class="side-link side-sublink" data-view="antrean" type="button">
+            <span class="side-ico" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="m9 12 2 2 4-4"/></svg>
+            </span>
+            <span class="side-txt">Antrian Tayang</span>
+            <b class="nav-count" id="navQueue">0</b>
+          </button>
+        </div>
+      </div>
+
+      <div class="nav-group is-open" data-nav-group="monitoring">
+        <button class="nav-group-toggle" type="button" aria-expanded="true">
+          <span class="side-ico" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+          </span>
+          <span class="side-txt">Monitoring</span>
+          <svg class="nav-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="nav-sub">
+          <button class="side-link side-sublink" data-view="statistik" type="button">
+            <span class="side-ico" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12c0 4.97-4.03 9-9 9s-9-4.03-9-9 4.03-9 9-9"/><path d="M21 3v6h-6"/><path d="M21 3l-7 7"/></svg>
+            </span>
+            <span class="side-txt">Statistik</span>
+          </button>
+          <button class="side-link side-sublink" data-view="log" type="button">
+            <span class="side-ico" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </span>
+            <span class="side-txt">Aktivitas</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="nav-group is-open" data-nav-group="sistem">
+        <button class="nav-group-toggle" type="button" aria-expanded="true">
+          <span class="side-ico" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          </span>
+          <span class="side-txt">Sistem</span>
+          <svg class="nav-chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <div class="nav-sub">
+          <button class="side-link side-sublink" data-view="template" type="button">
+            <span class="side-ico" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+            </span>
+            <span class="side-txt">Template</span>
+          </button>
+          <button class="side-link side-sublink" data-view="pengaturan" type="button">
+            <span class="side-ico" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            </span>
+            <span class="side-txt">Pengaturan</span>
+          </button>
+        </div>
+      </div>
     </nav>
     <div class="rail-foot">
       <b>Prinsip pendamping</b>
@@ -89,13 +160,25 @@
       <div class="stage-head">
         <div><span class="eyebrow">Ringkasan</span><h1>Halo, admin pendamping</h1><p class="lead">Pantau UMKM dan bantu mereka sampai situsnya tayang.</p></div>
       </div>
-      <div class="stats" id="statCards"></div>
+      <div class="stats stats-5" id="statCards"></div>
       <div class="panel">
-        <div class="panel-head"><b>Butuh tindakan</b><button class="btn btn-ghost btn-sm" data-view="antrean" type="button">Lihat antrean →</button></div>
+        <div class="panel-head">
+          <b>Butuh tindakan</b>
+          <button class="btn-nav btn-nav-subtle" data-view="antrean" type="button">
+            <span>Lihat antrian</span>
+            <svg class="nav-ico nav-ico-right" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
+        </div>
         <div id="actionList"></div>
       </div>
       <div class="panel">
-        <div class="panel-head"><b>Aktivitas terakhir</b><button class="btn btn-ghost btn-sm" data-view="log" type="button">Lihat semua log →</button></div>
+        <div class="panel-head">
+          <b>Aktivitas terakhir</b>
+          <button class="btn-nav btn-nav-subtle" data-view="log" type="button">
+            <span>Lihat semua log</span>
+            <svg class="nav-ico nav-ico-right" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
+        </div>
         <div id="dashboardLogs"></div>
       </div>
       <div class="tip-card"><b>Prinsip pendamping</b><p>Admin memberi catatan dan menyetujui tayang. Konten tetap diisi UMKM sendiri, supaya jejak perubahannya jelas.</p></div>
@@ -121,11 +204,17 @@
     <!-- DETAIL UMKM -->
     <section class="view" id="view-detail" hidden>
       <div class="detail-head">
-        <button class="btn btn-ghost btn-sm" data-view="umkm" type="button">← Kembali</button>
+        <button class="btn-nav detail-back" data-view="umkm" type="button">
+          <svg class="nav-ico nav-ico-left" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+          <span>Kembali</span>
+        </button>
         <span class="eyebrow">Detail UMKM</span>
         <div class="detail-head-row">
           <h1 id="detailName">Nama usaha</h1>
-          <a class="btn btn-outline btn-sm" id="detailPublicLink" href="#" target="_blank" rel="noopener" hidden>Lihat situs ↗</a>
+          <a class="btn-nav" id="detailPublicLink" href="#" target="_blank" rel="noopener" hidden>
+            <span>Lihat situs</span>
+            <svg class="nav-ico nav-ico-ext" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+          </a>
         </div>
         <p class="lead" id="detailMeta"></p>
       </div>
@@ -158,7 +247,7 @@
 
     <!-- ANTREAN TAYANG -->
     <section class="view" id="view-antrean" hidden>
-      <div class="stage-head"><div><span class="eyebrow">Verifikasi</span><h1>Antrean tayang</h1><p class="lead">Periksa situs yang diminta publish. Setujui bila sudah layak, atau kembalikan dengan catatan revisi.</p></div></div>
+      <div class="stage-head"><div><span class="eyebrow">Verifikasi</span><h1>Antrian Tayang</h1><p class="lead">Periksa situs yang diminta publish. Setujui bila sudah layak, atau kembalikan dengan catatan revisi.</p></div></div>
       <div class="auto-bar">
         <div class="auto-bar-text">
           <b>Auto setujui tayang</b>
@@ -174,9 +263,39 @@
 
     <!-- LOG AKTIVITAS -->
     <section class="view" id="view-log" hidden>
-      <div class="stage-head"><div><span class="eyebrow">Jejak aktivitas</span><h1>Log aktivitas</h1><p class="lead">Setiap tindakan pendamping tercatat di sini. Entri terbaru ada di atas.</p></div></div>
+      <div class="stage-head">
+        <div>
+          <span class="eyebrow">Jejak audit</span>
+          <h1>Log aktivitas</h1>
+          <p class="lead">Pantau riwayat persetujuan, revisi, perubahan template, dan pengaturan secara kronologis.</p>
+        </div>
+        <div class="stage-actions">
+          <button class="btn-nav" id="btnRefreshLogs" type="button">
+            <svg class="nav-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            <span>Muat ulang</span>
+          </button>
+          <button class="btn-nav" id="btnExportLogs" type="button">
+            <svg class="nav-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Ekspor CSV</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <input class="input search" id="logSearch" type="search" placeholder="Cari aktivitas, UMKM, template, atau pelaku..." aria-label="Cari log aktivitas" />
+        <div class="chips" id="logFilters">
+          <button class="chip is-active" data-log-kind="semua" type="button">Semua</button>
+          <button class="chip" data-log-kind="approve" type="button">Persetujuan</button>
+          <button class="chip" data-log-kind="revise" type="button">Revisi</button>
+          <button class="chip" data-log-kind="general" type="button">Pengajuan</button>
+          <button class="chip" data-log-kind="note" type="button">Catatan</button>
+          <button class="chip" data-log-kind="template" type="button">Template</button>
+          <button class="chip" data-log-kind="settings" type="button">Pengaturan</button>
+        </div>
+      </div>
+
       <div class="panel">
-        <div class="panel-head"><b>Semua aktivitas</b><span class="muted" id="logCount"></span></div>
+        <div class="panel-head"><b id="logListTitle">Semua aktivitas</b><span class="muted" id="logCount"></span></div>
         <div id="logList"></div>
         <div class="pager" id="logPager"></div>
       </div>
@@ -221,10 +340,22 @@
 </div>
 
 <nav class="mobile-nav" id="mobileNav" aria-label="Navigasi admin">
-  <button class="mobile-nav-item is-active" data-view="dashboard" type="button"><span>▦</span>Beranda</button>
-  <button class="mobile-nav-item" data-view="umkm" type="button"><span>▤</span>UMKM</button>
-  <button class="mobile-nav-item" data-view="antrean" type="button"><span>✓</span>Antrean</button>
-  <button class="mobile-nav-item" data-view="log" type="button"><span>◷</span>Log</button>
+  <button class="mobile-nav-item is-active" data-view="dashboard" type="button">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+    <span>Beranda</span>
+  </button>
+  <button class="mobile-nav-item" data-view="umkm" type="button">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+    <span>UMKM</span>
+  </button>
+  <button class="mobile-nav-item" data-view="antrean" type="button">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="m9 12 2 2 4-4"/></svg>
+    <span>Antrian</span>
+  </button>
+  <button class="mobile-nav-item" data-view="log" type="button">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+    <span>Aktivitas</span>
+  </button>
 </nav>
 
 <div class="modal-backdrop" id="reasonModal" hidden>
@@ -266,7 +397,9 @@
               <option value="fashion">Fashion</option>
               <option value="jasa">Jasa</option>
               <option value="retail">Toko &amp; Retail</option>
+              <option value="__new__">+ Tambah kategori baru...</option>
             </select>
+            <input class="input tpl-cat-custom" id="tplCategoryCustom" type="text" maxlength="30" placeholder="Ketik kategori baru (contoh: Kreatif)" aria-label="Nama kategori baru" hidden />
           </div>
           <div class="form-field">
             <label for="tplBrandHex">Warna utama</label>

@@ -81,6 +81,23 @@ class SiteHtmlSanitizer
   document.addEventListener('click',function(e){
     var im=e.target && e.target.closest ? e.target.closest('img[data-zoom]') : null;
     if(im && im.src) openLb(im.src);
+    var a=e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
+    if(!a) return;
+    var href=a.getAttribute('href')||'';
+    if(href==='#'){
+      e.preventDefault();
+      window.scrollTo({top:0,behavior:'smooth'});
+      return;
+    }
+    var id=href.slice(1);
+    var target=id ? document.getElementById(id) : null;
+    if(target){
+      e.preventDefault();
+      target.scrollIntoView({behavior:'smooth',block:'start'});
+    } else if(/^(top|beranda|home)$/i.test(id)){
+      e.preventDefault();
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
   });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeLb(); });
 
@@ -146,9 +163,9 @@ JS;
     ];
 
     /**
-     * Strip dangerous XSS vectors from HTML and inject the single canonical CLIENT_JS script.
+     * Strip dangerous XSS vectors from HTML, ensure permanent INAmikro footer, and inject the single canonical CLIENT_JS script.
      */
-    public static function sanitize(string $html): string
+    public static function sanitize(string $html, ?string $siteName = null): string
     {
         if (class_exists(HTMLDocument::class)) {
             $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
@@ -169,9 +186,6 @@ JS;
                 self::sanitizeElementAttributes($element);
             }
 
-            $script = $document->createElement('script');
-            $script->textContent = self::CLIENT_JS;
-
             $targetBody = $document->body;
 
             if ($targetBody === null) {
@@ -179,6 +193,10 @@ JS;
                 $document->documentElement?->appendChild($targetBody);
             }
 
+            self::ensurePermanentFooterDom($document, $targetBody, $siteName);
+
+            $script = $document->createElement('script');
+            $script->textContent = self::CLIENT_JS;
             $targetBody->appendChild($script);
 
             return $document->saveHtml();
@@ -221,6 +239,8 @@ JS;
             $document->documentElement?->appendChild($targetBody);
         }
 
+        self::ensurePermanentFooterDom($document, $targetBody, $siteName);
+
         $placeholderToken = '###CLIENT_JS_PLACEHOLDER_TOKEN_'.md5(self::CLIENT_JS).'###';
         $targetBody->appendChild($document->createTextNode($placeholderToken));
 
@@ -233,6 +253,60 @@ JS;
         );
 
         return str_replace($placeholderToken, '<script>'.self::CLIENT_JS.'</script>', $output);
+    }
+
+    /**
+     * Guarantee every sanitized site contains the permanent INAmikro copyright footer.
+     */
+    private static function ensurePermanentFooterDom(object $document, object $body, ?string $siteName): void
+    {
+        $hasPermanentFooter = false;
+        foreach ($document->getElementsByTagName('*') as $el) {
+            if ($el->hasAttribute('data-inaweb-footer')) {
+                $hasPermanentFooter = true;
+                break;
+            }
+        }
+
+        if ($hasPermanentFooter) {
+            return;
+        }
+
+        $resolvedName = trim((string) $siteName);
+        if ($resolvedName === '') {
+            $titleEl = $document->getElementsByTagName('title')->item(0);
+            $rawTitle = trim((string) ($titleEl?->textContent ?? ''));
+            $parts = preg_split('/\s*[-–—|]\s*/u', $rawTitle);
+            $resolvedName = trim((string) ($parts[0] ?? ''));
+        }
+        if ($resolvedName === '') {
+            $resolvedName = 'Usaha UMKM';
+        }
+
+        $year = date('Y');
+        $footerEl = $document->getElementsByTagName('footer')->item(0);
+
+        if ($footerEl !== null) {
+            $container = $document->createElement('div');
+            $container->setAttribute('data-inaweb-footer', '1');
+            $container->setAttribute('style', 'margin-top:16px;padding-top:14px;border-top:1px solid rgba(148,163,184,.25);text-align:center;font-size:12px;opacity:.85');
+            $container->appendChild($document->createTextNode("© {$year} {$resolvedName}. Hak cipta dilindungi. Supported By "));
+            $bold = $document->createElement('b');
+            $bold->textContent = 'INAmikro';
+            $container->appendChild($bold);
+            $footerEl->appendChild($container);
+
+            return;
+        }
+
+        $footer = $document->createElement('footer');
+        $footer->setAttribute('data-inaweb-footer', '1');
+        $footer->setAttribute('style', 'border-top:1px solid rgba(148,163,184,.25);padding:22px 20px;text-align:center;font-size:12px;color:#64748b;background:#fff');
+        $footer->appendChild($document->createTextNode("© {$year} {$resolvedName}. Hak cipta dilindungi. Supported By "));
+        $bold = $document->createElement('b');
+        $bold->textContent = 'INAmikro';
+        $footer->appendChild($bold);
+        $body->appendChild($footer);
     }
 
     /**

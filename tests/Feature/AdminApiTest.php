@@ -820,4 +820,70 @@ class AdminApiTest extends TestCase
         $this->assertDatabaseMissing('template_settings', ['template_id' => 'kopi-senja']);
         $this->assertNotContains('kopi-senja', TemplateSetting::validTemplateIds());
     }
+
+    public function test_admin_can_create_template_with_new_custom_category_and_validates_format(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $invalidCat = $this->actingAs($admin)->postJson('/api/admin/templates', [
+            'name' => 'Ruang Karya',
+            'category' => 'Kreatif<script>',
+            'brand_color' => '#2563eb',
+            'blurb' => 'Template untuk studio kreatif dan portofolio karya.',
+        ]);
+        $invalidCat->assertUnprocessable();
+        $invalidCat->assertJsonValidationErrors(['category']);
+
+        $createRes = $this->actingAs($admin)->postJson('/api/admin/templates', [
+            'name' => 'Ruang Karya',
+            'category' => '  Kreatif &   Studio  ',
+            'brand_color' => '#2563eb',
+            'product_label' => 'Karya',
+            'tag1' => 'Portofolio',
+            'tag2' => '1 halaman',
+            'blurb' => 'Template untuk studio kreatif dan portofolio karya.',
+        ]);
+
+        $createRes->assertCreated();
+        $createRes->assertJsonPath('template.template_id', 'ruang-karya');
+        $createRes->assertJsonPath('template.category', 'kreatif & studio');
+        $this->assertDatabaseHas('template_settings', [
+            'template_id' => 'ruang-karya',
+            'category' => 'kreatif & studio',
+        ]);
+    }
+
+    public function test_admin_logs_endpoint_supports_filtering_by_kind_and_search_query_with_actor(): void
+    {
+        $admin = User::factory()->create([
+            'name' => 'Rina Pendamping',
+            'role' => 'admin',
+        ]);
+
+        AdminLog::create([
+            'actor_id' => $admin->id,
+            'title' => 'Disetujui tayang',
+            'description' => 'Situs Andi Mebel disetujui.',
+            'who' => 'Andi Mebel',
+            'kind' => 'approve',
+        ]);
+        AdminLog::create([
+            'actor_id' => $admin->id,
+            'title' => 'Template ditambahkan',
+            'description' => 'Template Kopi Sela ditambahkan.',
+            'who' => 'Kopi Sela',
+            'kind' => 'template',
+        ]);
+
+        $filteredKind = $this->actingAs($admin)->getJson('/api/admin/logs?kind=template');
+        $filteredKind->assertOk();
+        $filteredKind->assertJsonPath('total', 1);
+        $filteredKind->assertJsonPath('items.0.who', 'Kopi Sela');
+        $filteredKind->assertJsonPath('items.0.actor', 'Rina Pendamping');
+
+        $filteredSearch = $this->actingAs($admin)->getJson('/api/admin/logs?q=Andi%20Mebel');
+        $filteredSearch->assertOk();
+        $filteredSearch->assertJsonPath('total', 1);
+        $filteredSearch->assertJsonPath('items.0.kind', 'approve');
+    }
 }

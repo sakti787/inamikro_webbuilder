@@ -30,6 +30,11 @@ class SaveTemplateRequest extends FormRequest
             }
         }
 
+        if (isset($merge['category']) && $merge['category'] !== '') {
+            $normalizedCategory = preg_replace('/\s+/u', ' ', $merge['category']);
+            $merge['category'] = mb_strtolower((string) ($normalizedCategory ?? $merge['category']));
+        }
+
         if ($merge !== []) {
             $this->merge($merge);
         }
@@ -44,7 +49,7 @@ class SaveTemplateRequest extends FormRequest
     {
         return [
             'name' => ['required', 'string', 'max:120'],
-            'category' => ['required', 'string', Rule::in(TemplateSetting::ALLOWED_CATEGORIES)],
+            'category' => ['required', 'string', 'max:30', 'regex:/^[\p{L}\p{N}\s&-]+$/u'],
             'layout' => ['nullable', 'string', Rule::in(TemplateSetting::ALLOWED_LAYOUTS)],
             'variant' => ['nullable', 'boolean'],
             'blurb' => ['required', 'string', 'max:500'],
@@ -68,8 +73,9 @@ class SaveTemplateRequest extends FormRequest
         return [
             'name.required' => 'Nama template wajib diisi.',
             'name.max' => 'Nama template maksimal 120 karakter.',
-            'category.required' => 'Kategori template wajib dipilih.',
-            'category.in' => 'Kategori template tidak valid.',
+            'category.required' => 'Kategori template wajib diisi.',
+            'category.max' => 'Kategori template maksimal 30 karakter.',
+            'category.regex' => 'Kategori hanya boleh berisi huruf, angka, spasi, tanda hubung, atau &.',
             'layout.in' => 'Layout dasar template tidak valid.',
             'variant.boolean' => 'Pilihan gaya layout harus berupa nilai benar atau salah.',
             'blurb.required' => 'Deskripsi singkat template wajib diisi.',

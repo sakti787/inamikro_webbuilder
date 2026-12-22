@@ -142,6 +142,23 @@ function isUntouchedProducts(list, prevDefaults) {
   return false;
 }
 
+const SOCIAL_OPTIONS = [
+  { k: "ig", label: "Instagram", ph: "@username atau link" },
+  { k: "tiktok", label: "TikTok", ph: "@username atau link" },
+  { k: "fb", label: "Facebook", ph: "nama halaman atau link" },
+  { k: "shopee", label: "Shopee", ph: "nama toko atau link" },
+  { k: "tokopedia", label: "Tokopedia", ph: "nama toko atau link" },
+];
+let socialOrder = [];
+
+function syncEnabledSocialsFromState(s) {
+  socialOrder = [];
+  if (!s || typeof s !== "object") return;
+  SOCIAL_OPTIONS.forEach((opt) => {
+    if (String(s[opt.k] || "").trim()) socialOrder.push(opt.k);
+  });
+}
+
 function normalizeContent(raw, tpl) {
   const fresh = defaultsFor(tpl);
   const src = raw && typeof raw === "object" ? raw : {};
@@ -149,7 +166,7 @@ function normalizeContent(raw, tpl) {
     ? globalThis.extractCustomHtmlDefaults(tpl)
     : null;
 
-  const dummyFieldKeys = ["nama", "tagline", "kategori", "deskripsi", "wa", "ig", "alamat", "jam"];
+  const dummyFieldKeys = ["nama", "tagline", "kategori", "deskripsi", "wa", "ig", "tiktok", "fb", "shopee", "tokopedia", "alamat", "jam"];
   const hasStaleBuiltInDummy = !!(
     htmlDef &&
     (dummyFieldKeys.filter((k) => isBuiltInDummyValue(k, src[k])).length >= 2 ||
@@ -190,6 +207,10 @@ function normalizeContent(raw, tpl) {
     heroSize: String(src.heroSize ?? ""),
     wa: pickField("wa"),
     ig: pickField("ig"),
+    tiktok: pickField("tiktok"),
+    fb: pickField("fb"),
+    shopee: pickField("shopee"),
+    tokopedia: pickField("tokopedia"),
     alamat: pickField("alamat"),
     jam: pickField("jam"),
     updatedAt: typeof src.updatedAt === "number" ? src.updatedAt : Date.now(),
@@ -233,6 +254,10 @@ function defaultsFor(t, opts = {}) {
     heroSize: "",
     wa: "",
     ig: "",
+    tiktok: "",
+    fb: "",
+    shopee: "",
+    tokopedia: "",
     alamat: "",
     jam: "",
     produk: [
@@ -410,6 +435,7 @@ function applySnapshot(data, msg) {
   histTimer = null;
   restoring = true;
   state = JSON.parse(JSON.stringify(data));
+  syncEnabledSocialsFromState(state);
   buildForm(activeTpl);
   updatePreview(true);
   saveNow();
@@ -432,10 +458,113 @@ function undo() {
 }
 
 /* ---------------- galeri ---------------- */
+const GALLERY_CAT_LABELS = {
+  kuliner: "Kuliner",
+  fashion: "Fashion",
+  jasa: "Jasa",
+  retail: "Toko & Retail",
+};
+const GALLERY_CAT_ORDER = ["kuliner", "fashion", "jasa", "retail"];
+
+function formatGalleryCatLabel(cat) {
+  const key = String(cat || "").replace(/\s+/g, " ").trim().toLowerCase();
+  if (!key) return "Lainnya";
+  if (GALLERY_CAT_LABELS[key]) return GALLERY_CAT_LABELS[key];
+  return key.replace(/\b\p{L}/gu, (ch) => ch.toUpperCase());
+}
+
+function renderGalleryFilters(list) {
+  const wrap = $("#filters");
+  if (!wrap) return;
+  const prevActive = wrap.querySelector(".chip.is-active")?.dataset.cat || "all";
+  const present = new Set();
+  list.forEach((t) => {
+    const key = String(t.cat || "").replace(/\s+/g, " ").trim().toLowerCase();
+    if (key) present.add(key);
+  });
+  const ordered = [
+    ...GALLERY_CAT_ORDER.filter((c) => present.has(c)),
+    ...[...present].filter((c) => !GALLERY_CAT_ORDER.includes(c)),
+  ];
+  const nextActive = prevActive === "all" || ordered.includes(prevActive) ? prevActive : "all";
+
+  wrap.innerHTML =
+    `<button class="chip ${nextActive === "all" ? "is-active" : ""}" data-cat="all">Semua</button>` +
+    ordered
+      .map(
+        (c) =>
+          `<button class="chip ${nextActive === c ? "is-active" : ""}" data-cat="${esc(c)}">${esc(formatGalleryCatLabel(c))}</button>`
+      )
+      .join("");
+}
+
 function activeTemplatesList() {
   if (!Array.isArray(CFG.activeTemplates)) return TEMPLATES;
   const allowed = new Set(CFG.activeTemplates.map(String));
   return TEMPLATES.filter((t) => allowed.has(t.id));
+}
+
+let galleryThumbRaf = 0;
+function syncGalleryThumbScales() {
+  cancelAnimationFrame(galleryThumbRaf);
+  galleryThumbRaf = requestAnimationFrame(() => {
+    $$("#templateGrid .thumb").forEach((box) => {
+      const w = box.clientWidth;
+      if (w > 0) {
+        box.style.setProperty("--thumb-scale", (w / 1280).toFixed(4));
+      }
+    });
+  });
+}
+
+let previewModalTplId = null;
+let previewPrevOverflow = "";
+
+function setTplPreviewDevice(mode) {
+  const isMobile = mode === "mobile";
+  $("#tplPrevStage")?.classList.toggle("is-mobile", isMobile);
+  $$("#tplPrevDevice [data-prev-device]").forEach((b) => {
+    b.classList.toggle("is-active", b.dataset.prevDevice === (isMobile ? "mobile" : "desktop"));
+  });
+}
+
+function openTemplatePreview(id) {
+  const tpl = TEMPLATES.find((t) => t.id === id);
+  const modal = $("#tplPreviewModal");
+  const wrap = $("#tplPrevWrap");
+  if (!tpl || !modal || !wrap) return;
+
+  previewModalTplId = tpl.id;
+  $("#tplPrevName").textContent = tpl.name;
+  $("#tplPrevCat").textContent = formatGalleryCatLabel(tpl.cat);
+  $("#tplPrevBlurb").textContent = tpl.blurb || "Contoh tampilan situs sebelum kamu edit.";
+  const sw = $("#tplPrevSwatch");
+  if (sw) sw.style.background = tpl.brand || "#dc2626";
+
+  setTplPreviewDevice("desktop");
+  const html = tpl.render(defaultsFor(tpl, { forTemplateSample: true }));
+
+  modal.hidden = false;
+  previewPrevOverflow = document.body.style.overflow;
+  document.body.style.overflow = "hidden";
+
+  requestAnimationFrame(() => {
+    if (modal.hidden || previewModalTplId !== tpl.id) return;
+    const frame = document.createElement("iframe");
+    frame.id = "tplPrevFrame";
+    frame.className = "tpl-prev-frame";
+    frame.title = `Pratinjau ${tpl.name}`;
+    frame.srcdoc = html;
+    wrap.replaceChildren(frame);
+  });
+}
+
+function closeTemplatePreview() {
+  const modal = $("#tplPreviewModal");
+  if (!modal || modal.hidden) return;
+  modal.hidden = true;
+  previewModalTplId = null;
+  document.body.style.overflow = previewPrevOverflow;
 }
 
 function renderGallery() {
@@ -443,6 +572,7 @@ function renderGallery() {
   const list = activeTemplatesList();
   const countEl = $("#templateCount") || $(".head-stat b", $("#view-gallery"));
   if (countEl) countEl.textContent = String(list.length);
+  renderGalleryFilters(list);
 
   if (!list.length) {
     grid.innerHTML = `<div class="empty-state" style="grid-column:1 / -1">
@@ -454,18 +584,44 @@ function renderGallery() {
 
   grid.innerHTML = list
     .map((t) => {
-      const html = t.render(defaultsFor(t, { forTemplateSample: true }));
-      return `<article class="card" data-id="${t.id}" data-cat="${t.cat}">
+      const catKey = String(t.cat || "").replace(/\s+/g, " ").trim().toLowerCase();
+      const catLabel = formatGalleryCatLabel(t.cat);
+      const html = t
+        .render(defaultsFor(t, { forTemplateSample: true }))
+        .replace(/<link\b[^>]*fonts\.googleapis\.com[^>]*>/gi, "");
+      const isHot = String(t.badge || "").toLowerCase() === "populer";
+      return `<article class="card" data-id="${esc(t.id)}" data-cat="${esc(catKey)}">
         <div class="thumb">
-          ${t.badge ? `<span class="thumb-badge ${t.badge === "Populer" ? "hot" : ""}">${t.badge}</span>` : ""}
+          ${t.badge ? `<span class="thumb-badge ${isHot ? "hot" : ""}">${esc(t.badge)}</span>` : ""}
           <iframe title="Pratinjau ${esc(t.name)}" tabindex="-1" srcdoc="${esc(html)}"></iframe>
+          <div class="thumb-hover" aria-hidden="true">
+            <span class="thumb-hover-pill">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>Lihat pratinjau</span>
+            </span>
+          </div>
         </div>
         <div class="card-body">
-          <h3>${t.name}</h3>
-          <p>${t.blurb}</p>
-          <div class="card-meta">
-            <span class="tag">${t.tag1}</span><span class="tag">${t.tag2}</span>
-            <button class="btn btn-primary btn-sm card-use" data-open="${t.id}">Pakai</button>
+          <div class="card-head">
+            <div class="card-title-wrap">
+              <span class="card-swatch" style="background:${esc(t.brand || "#dc2626")}"></span>
+              <h3>${esc(t.name)}</h3>
+            </div>
+            <span class="card-cat">${esc(catLabel)}</span>
+          </div>
+          <p>${esc(t.blurb)}</p>
+        </div>
+        <div class="card-foot">
+          <div class="card-tags">
+            ${t.tag1 ? `<span class="tag">${esc(t.tag1)}</span>` : ""}
+            ${t.tag2 ? `<span class="tag">${esc(t.tag2)}</span>` : ""}
+          </div>
+          <div class="card-actions">
+            <button class="card-prev-btn" type="button" data-preview="${esc(t.id)}">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>Pratinjau</span>
+            </button>
+            <button class="btn btn-primary btn-sm card-use" type="button" data-open="${esc(t.id)}">Pakai</button>
           </div>
         </div>
       </article>`;
@@ -474,6 +630,7 @@ function renderGallery() {
 
   const activeChip = $("#filters .chip.is-active");
   applyGalleryFilter(activeChip ? activeChip.dataset.cat || "all" : "all");
+  syncGalleryThumbScales();
 }
 
 function applyGalleryFilter(cat = "all") {
@@ -538,13 +695,52 @@ const groupDefs = (t) => {
       note: "Wajib",
       fields: [
         { k: "wa", label: "Nomor WhatsApp", type: "text", ph: sample.wa || "0812xxxxxxx" },
-        { k: "ig", label: "Instagram", type: "text", ph: sample.ig || "tanpa @" },
         { k: "alamat", label: "Alamat / area layanan", type: "text", ph: sample.alamat || "Jl. ... atau nama kota" },
         { k: "jam", label: "Jam buka / info tambahan", type: "text", ph: sample.jam || "Setiap hari, 08.00 – 21.00" },
       ],
     },
   ];
 };
+
+function renderSocialSectionHtml() {
+  const used = new Set(socialOrder);
+  const rowsHtml = socialOrder
+    .map((key) => {
+      const opt = SOCIAL_OPTIONS.find((o) => o.k === key);
+      if (!opt) return "";
+      return `<div class="social-line" data-social-row="${key}">
+        <span class="social-tag">${opt.label}</span>
+        <input class="social-input" id="soc_${key}" data-k="${key}" value="${esc(state[key] || "")}" placeholder="${esc(opt.ph)}" aria-label="${opt.label}">
+        <button type="button" class="social-remove" data-social-remove="${key}" title="Hapus ${opt.label}" aria-label="Hapus ${opt.label}">&times;</button>
+      </div>`;
+    })
+    .join("");
+
+  const remaining = SOCIAL_OPTIONS.filter((o) => !used.has(o.k));
+  const addControl = remaining.length
+    ? `<select class="social-add-select" data-social-add-select aria-label="Tambah media sosial atau toko online">
+        <option value="" selected>+ Tambah media sosial / toko...</option>
+        ${remaining.map((o) => `<option value="${o.k}">${o.label}</option>`).join("")}
+      </select>`
+    : "";
+
+  return `<div class="field social-picker" id="socialPicker">
+    <label>Media sosial &amp; toko online <span class="optional-tag">opsional</span></label>
+    ${rowsHtml ? `<div class="social-list" id="socialInputs">${rowsHtml}</div>` : ""}
+    ${addControl}
+    <div class="hint">Isi username atau tempel link profil/toko. Kosongkan jika tidak punya.</div>
+  </div>`;
+}
+
+function refreshSocialPicker(focusKey = null) {
+  const picker = $("#socialPicker");
+  if (!picker || !state) return;
+  picker.outerHTML = renderSocialSectionHtml();
+  if (focusKey) {
+    const inp = $(`#soc_${focusKey}`);
+    if (inp) inp.focus();
+  }
+}
 
 function buildForm(t) {
   const form = $("#form");
@@ -593,7 +789,9 @@ function buildForm(t) {
               <div class="swatches">${SWATCHES.map((c) => `<button type="button" class="swatch ${state.brand === c ? "is-active" : ""}" data-color="${c}" style="background:${c}" title="${c}"></button>`).join("")}</div>
               <div class="swatch-row" style="margin-top:9px"><input type="color" id="brandPick" value="${normalizeHex(state.brand)}"><span>atau pilih warna sendiri</span></div>
             </div>`
-          : "";
+          : g.key === "kontak"
+            ? renderSocialSectionHtml()
+            : "";
 
       return `<section class="group">
         <div class="group-head"><b>${title}</b><span>${g.note}</span></div>
@@ -875,6 +1073,10 @@ function buildPayload(targetState = state, targetTpl = activeTpl) {
     heroSize: String(targetState.heroSize ?? ""),
     wa: String(targetState.wa ?? ""),
     ig: String(targetState.ig ?? ""),
+    tiktok: String(targetState.tiktok ?? ""),
+    fb: String(targetState.fb ?? ""),
+    shopee: String(targetState.shopee ?? ""),
+    tokopedia: String(targetState.tokopedia ?? ""),
     alamat: String(targetState.alamat ?? ""),
     jam: String(targetState.jam ?? ""),
     updatedAt: Date.now(),
@@ -1097,7 +1299,7 @@ async function openEditor(id, fromGallery = false) {
   if (carried) {
     const prevTpl = TEMPLATES.find((x) => x.id === existing?.template_id) || null;
     const prevDefaults = prevTpl ? defaultsFor(prevTpl, { forTemplateSample: true }) : null;
-    const textKeys = ["nama", "tagline", "kategori", "deskripsi", "wa", "ig", "alamat", "jam"];
+    const textKeys = ["nama", "tagline", "kategori", "deskripsi", "wa", "ig", "tiktok", "fb", "shopee", "tokopedia", "alamat", "jam"];
     const mediaKeys = ["heroImg", "heroName", "heroSize"];
     const merged = { ...fresh };
 
@@ -1140,6 +1342,7 @@ async function openEditor(id, fromGallery = false) {
         ? "Menunggu tinjauan admin"
         : "Tersimpan otomatis";
   renderRevisionNotice();
+  syncEnabledSocialsFromState(state);
   buildForm(activeTpl);
   pushHistory();
   updatePreview(true);
@@ -1234,6 +1437,7 @@ async function showView(name) {
   $$(".topnav-link").forEach((a) => a.classList.toggle("is-active", a.dataset.view === name || (name === "editor" && a.dataset.view === "gallery")));
   $$(".mobile-nav-item").forEach((b) => b.classList.toggle("is-active", b.dataset.view === name || (name === "editor" && b.dataset.view === "gallery")));
   if (name === "mysites") renderMySites();
+  if (name === "gallery") syncGalleryThumbScales();
   window.scrollTo({ top: 0, behavior: "instant" });
   return true;
 }
@@ -1293,12 +1497,34 @@ function renderMySites() {
 /* ---------------- event ---------------- */
 document.addEventListener("DOMContentLoaded", () => {
   renderGallery();
+  if (typeof ResizeObserver !== "undefined" && $("#templateGrid")) {
+    const ro = new ResizeObserver(() => syncGalleryThumbScales());
+    ro.observe($("#templateGrid"));
+  } else {
+    window.addEventListener("resize", syncGalleryThumbScales);
+  }
 
   $("#templateGrid").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-open]");
-    if (b) return openEditor(b.dataset.open, true);
+    const openBtn = e.target.closest("[data-open]");
+    if (openBtn) return openEditor(openBtn.dataset.open, true);
+    const prevBtn = e.target.closest("[data-preview]");
+    if (prevBtn) return openTemplatePreview(prevBtn.dataset.preview);
     const card = e.target.closest(".card");
-    if (card && !e.target.closest("iframe")) openEditor(card.dataset.id, true);
+    if (card) openTemplatePreview(card.dataset.id);
+  });
+
+  $("#tplPrevClose")?.addEventListener("click", closeTemplatePreview);
+  $("#tplPreviewModal")?.addEventListener("click", (e) => {
+    if (e.target.id === "tplPreviewModal") closeTemplatePreview();
+  });
+  $("#tplPrevDevice")?.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-prev-device]");
+    if (b) setTplPreviewDevice(b.dataset.prevDevice);
+  });
+  $("#tplPrevUse")?.addEventListener("click", () => {
+    const targetId = previewModalTplId;
+    closeTemplatePreview();
+    if (targetId) openEditor(targetId, true);
   });
 
   $("#filters").addEventListener("click", (e) => {
@@ -1330,9 +1556,6 @@ document.addEventListener("DOMContentLoaded", () => {
       if ((await showView(go.dataset.go)) && go.dataset.go === "gallery") setStep(1);
     }
   });
-
-  $("#btnConnectSite")?.addEventListener("click", () => toast("Fitur segera hadir."));
-  $("#guideAsk")?.addEventListener("click", openAdminSupport);
 
   $("#siteList").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-act]");
@@ -1446,6 +1669,7 @@ document.addEventListener("DOMContentLoaded", () => {
   $("#btnReset")?.addEventListener("click", async () => {
     if (!activeTpl) return;
     state = defaultsFor(activeTpl);
+    syncEnabledSocialsFromState(state);
     buildForm(activeTpl);
     updatePreview(true);
     await saveNow();
@@ -1484,11 +1708,28 @@ document.addEventListener("DOMContentLoaded", () => {
       $("#brandPick").value = state.brand;
       updatePreview();
       save();
+      return;
+    }
+    const socRm = e.target.closest("[data-social-remove]");
+    if (socRm && state) {
+      const key = socRm.dataset.socialRemove;
+      socialOrder = socialOrder.filter((k) => k !== key);
+      state[key] = "";
+      refreshSocialPicker();
+      updatePreview();
+      save();
     }
   });
 
   $("#form").addEventListener("change", (e) => {
     if (e.target.matches("[data-prod-upload]")) return handleProdUpload(e.target);
+    if (e.target.matches("[data-social-add-select]") && state) {
+      const key = e.target.value;
+      if (!key || socialOrder.includes(key)) return;
+      socialOrder.push(key);
+      refreshSocialPicker(key);
+      return;
+    }
     if (e.target.id === "brandPick") {
       state.brand = e.target.value;
       $$(".swatch").forEach((x) => x.classList.remove("is-active"));
@@ -1554,6 +1795,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      if ($("#tplPreviewModal") && !$("#tplPreviewModal").hidden) closeTemplatePreview();
       if (!$("#confirmModal").hidden) closeReplace(false);
       closeProfilePop();
       const historyPop = $("#historyPop");

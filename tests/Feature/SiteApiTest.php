@@ -196,7 +196,11 @@ class SiteApiTest extends TestCase
                 'deskripsi' => str_repeat('d', 5001),
                 'heroName' => str_repeat('h', 256),
                 'heroSize' => str_repeat('s', 51),
-                'ig' => str_repeat('i', 101),
+                'ig' => str_repeat('i', 256),
+                'tiktok' => str_repeat('t', 256),
+                'fb' => str_repeat('f', 256),
+                'shopee' => str_repeat('s', 256),
+                'tokopedia' => str_repeat('p', 256),
                 'alamat' => str_repeat('j', 501),
                 'updatedAt' => 'bukan-angka',
                 'produk' => [
@@ -226,7 +230,11 @@ class SiteApiTest extends TestCase
         $this->assertSame('Deskripsi usaha maksimal 5000 karakter.', $errors['content.deskripsi'][0]);
         $this->assertSame('Nama file foto utama maksimal 255 karakter.', $errors['content.heroName'][0]);
         $this->assertSame('Ukuran foto utama maksimal 50 karakter.', $errors['content.heroSize'][0]);
-        $this->assertSame('Akun Instagram maksimal 100 karakter.', $errors['content.ig'][0]);
+        $this->assertSame('Akun Instagram maksimal 255 karakter.', $errors['content.ig'][0]);
+        $this->assertSame('Akun TikTok maksimal 255 karakter.', $errors['content.tiktok'][0]);
+        $this->assertSame('Akun Facebook maksimal 255 karakter.', $errors['content.fb'][0]);
+        $this->assertSame('Toko Shopee maksimal 255 karakter.', $errors['content.shopee'][0]);
+        $this->assertSame('Toko Tokopedia maksimal 255 karakter.', $errors['content.tokopedia'][0]);
         $this->assertSame('Alamat usaha maksimal 500 karakter.', $errors['content.alamat'][0]);
         $this->assertSame('Waktu pembaruan konten harus berupa angka.', $errors['content.updatedAt'][0]);
         $this->assertSame('Harga produk harus berupa teks.', $errors['content.produk.0.harga'][0]);
@@ -365,7 +373,7 @@ HTML;
         $this->assertCount(1, $scriptMatches[1]);
         $this->assertSame(SiteHtmlSanitizer::CLIENT_JS, $scriptMatches[1][0]);
 
-        $expectedHash = 'sha256-qT05fhz7y368jdWBO5JU1DgDNQ/hvvwvv6w8w57G1Ig=';
+        $expectedHash = 'sha256-mHNpzpi5kB4I55/Ti0F9C/wKUv62tup1dhTlMN8covY=';
         $this->assertSame($expectedHash, SiteHtmlSanitizer::cspScriptHash());
         $this->assertStringContainsString("script-src '{$expectedHash}'", SiteHtmlSanitizer::cspHeader());
     }
@@ -778,5 +786,66 @@ HTML;
         $this->assertNotNull($log);
         $this->assertLessThanOrEqual(150, mb_strlen($log->who));
         $this->assertSame(mb_substr($longBusinessName, 0, 150), $log->who);
+    }
+
+    public function test_umkm_can_save_optional_social_media_and_marketplace_links(): void
+    {
+        $user = User::factory()->create([
+            'business_name' => 'Ruang Karya',
+            'slug' => 'ruang-karya',
+        ]);
+
+        $response = $this->actingAs($user)->putJson('/api/site', $this->validSitePayload([
+            'content' => [
+                'ig' => 'ruangkarya.id',
+                'tiktok' => 'ruangkarya.official',
+                'fb' => 'https://facebook.com/ruangkarya',
+                'shopee' => 'ruangkarya_store',
+                'tokopedia' => 'ruangkarya',
+            ],
+        ]));
+
+        $response->assertOk();
+        $response->assertJsonPath('site.content.ig', 'ruangkarya.id');
+        $response->assertJsonPath('site.content.tiktok', 'ruangkarya.official');
+        $response->assertJsonPath('site.content.fb', 'https://facebook.com/ruangkarya');
+        $response->assertJsonPath('site.content.shopee', 'ruangkarya_store');
+        $response->assertJsonPath('site.content.tokopedia', 'ruangkarya');
+
+        $clearSocials = $this->actingAs($user)->putJson('/api/site', $this->validSitePayload([
+            'content' => [
+                'ig' => '',
+                'tiktok' => '',
+                'fb' => '',
+                'shopee' => '',
+                'tokopedia' => '',
+            ],
+        ]));
+
+        $clearSocials->assertOk();
+        $clearSocials->assertJsonPath('site.content.ig', null);
+        $clearSocials->assertJsonPath('site.content.shopee', null);
+    }
+
+    public function test_sanitizer_enforces_permanent_inamikro_footer_even_when_html_omits_footer(): void
+    {
+        $user = User::factory()->create([
+            'business_name' => 'Studio Karsa',
+            'slug' => 'studio-karsa',
+        ]);
+
+        $response = $this->actingAs($user)->putJson('/api/site', $this->validSitePayload([
+            'content' => [
+                'nama' => 'Studio Karsa',
+            ],
+            'rendered_html' => '<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Studio Karsa</title></head><body><main><h1>Studio Karsa</h1></main></body></html>',
+        ]));
+
+        $response->assertOk();
+        $savedHtml = (string) $user->site()->value('rendered_html');
+        $year = date('Y');
+
+        $this->assertStringContainsString('data-inaweb-footer="1"', $savedHtml);
+        $this->assertStringContainsString("© {$year} Studio Karsa. Hak cipta dilindungi. Supported By <b>INAmikro</b>", $savedHtml);
     }
 }

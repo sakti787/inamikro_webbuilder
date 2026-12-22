@@ -182,10 +182,25 @@
   }
 
   /* ---------------- navigasi ---------------- */
+  function syncNavGroups(activeView) {
+    const highlightView = activeView === "detail" ? "umkm" : activeView;
+    $$(".side-link,.mobile-nav-item").forEach((b) =>
+      b.classList.toggle("is-active", b.dataset.view === highlightView)
+    );
+    $$(".nav-group").forEach((grp) => {
+      const hasActive = !!grp.querySelector(`.side-link[data-view="${highlightView}"]`);
+      grp.classList.toggle("has-active", hasActive);
+      if (hasActive && !grp.classList.contains("is-open")) {
+        grp.classList.add("is-open");
+        grp.querySelector(".nav-group-toggle")?.setAttribute("aria-expanded", "true");
+      }
+    });
+  }
+
   function go(view) {
     currentView = view;
     $$(".view").forEach((v) => (v.hidden = v.id !== "view-" + view));
-    $$(".side-link,.mobile-nav-item").forEach((b) => b.classList.toggle("is-active", b.dataset.view === view));
+    syncNavGroups(view);
     window.scrollTo(0, 0);
     render();
     if (view === "log") {
@@ -193,6 +208,16 @@
     }
   }
   document.addEventListener("click", (e) => {
+    const grpBtn = e.target.closest(".nav-group-toggle");
+    if (grpBtn) {
+      const grp = grpBtn.closest(".nav-group");
+      if (grp) {
+        const nextOpen = !grp.classList.contains("is-open");
+        grp.classList.toggle("is-open", nextOpen);
+        grpBtn.setAttribute("aria-expanded", String(nextOpen));
+      }
+      return;
+    }
     const nav = e.target.closest("[data-view]");
     if (nav) {
       e.preventDefault();
@@ -203,11 +228,14 @@
   /* ---------------- render: beranda ---------------- */
   function renderDashboard() {
     const wait = count("Menunggu");
+    const templates = getTemplates();
+    const activeTemplates = templates.filter((t) => !!DB.tplActive[t.id]).length;
     $("#statCards").innerHTML = [
       { k: "Total UMKM", v: DB.umkm.length, s: "akun terdaftar", cls: "" },
       { k: "Menunggu tayang", v: wait, s: "perlu diperiksa", cls: "hot" },
       { k: "Sudah tayang", v: count("Tayang"), s: "aktif secara publik", cls: "ok" },
       { k: "Masih draf", v: count("Draf"), s: "belum publish", cls: "warn" },
+      { k: "Template aktif", v: activeTemplates, s: `dari ${templates.length} template`, cls: "info" },
     ].map((x) => `<div class="stat ${x.cls}"><div class="k">${x.k}</div><div class="v">${x.v}</div><div class="s">${x.s}</div></div>`).join("");
 
     const queue = DB.umkm.filter((u) => u.status === "Menunggu").slice(0, 3);
@@ -217,7 +245,7 @@
         <div class="action-body"><b>${h(displayName(u))}</b><span>Minta tayang · ${h(u.changed)} · ${complete(u)}/4 lengkap</span></div>
         <button class="btn btn-outline btn-sm" data-detail="${h(u.id)}" type="button">Periksa</button>
       </div>`).join("")
-      : `<div class="pad muted" style="font-size:13px">Semua antrean sudah beres. Kerjaan rapi 👌</div>`;
+      : `<div class="pad muted" style="font-size:13px">Semua antrian sudah beres. Kerjaan rapi 👌</div>`;
   }
 
   /* ---------------- render: daftar UMKM ---------------- */
@@ -239,7 +267,7 @@
         <td><span class="bar"><i style="width:${c * 25}%"></i></span> <small class="muted">${c}/4</small></td>
         <td><span class="muted" style="font-size:12px">${u.has_site ? h(tpl.name) : "Belum pilih template"}</span></td>
         <td class="muted" style="font-size:12px">${h(u.changed)}</td>
-        <td><button class="linklike" data-detail="${h(u.id)}" type="button">Lihat →</button></td>
+        <td><button class="btn-nav btn-nav-subtle" data-detail="${h(u.id)}" type="button"><span>Lihat</span><svg class="nav-ico nav-ico-right" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button></td>
       </tr>`;
     }).join("") : `<tr><td colspan="6" class="pad muted" style="text-align:center">Tidak ada UMKM yang cocok.</td></tr>`;
   }
@@ -334,18 +362,129 @@
           </div>
         </div>
         <div class="q-actions">
-          <button class="btn btn-ghost btn-sm" data-detail="${h(u.id)}" type="button">Pratinjau</button>
+          <button class="btn-nav btn-nav-subtle" data-detail="${h(u.id)}" type="button">Pratinjau</button>
           <button class="btn btn-outline btn-sm" data-revise="${h(u.id)}" type="button">Minta revisi</button>
           <button class="btn btn-primary btn-sm" data-approve="${h(u.id)}" type="button">Setujui tayang</button>
         </div>
       </div>`;
-    }).join("") : `<div class="q-empty"><b>Antrean kosong 🎉</b>Semua situs sudah diperiksa.</div>`;
+    }).join("") : `<div class="q-empty"><b>Antrian kosong 🎉</b>Semua situs sudah diperiksa.</div>`;
   }
 
   /* ---------------- render: template ---------------- */
+  const TPL_CARD_SAMPLES = {
+    kuliner: {
+      nama: "Dapur Bu Sari",
+      tagline: "Masakan rumahan, rasa yang bikin rindu",
+      kategori: "Kuliner rumahan",
+      deskripsi: "Kami memasak dengan bumbu segar setiap pagi. Cocok untuk makan siang keluarga, arisan, dan pesanan catering kecil.",
+      wa: "081234567890",
+      ig: "dapurbusari",
+      alamat: "Jl. Melati No. 12, Bekasi",
+      jam: "Setiap hari, 08.00 – 21.00",
+      produk: [
+        { nama: "Nasi Ayam Bakar", harga: "25000", ket: "Ayam kampung, sambal matah", img: "" },
+        { nama: "Nasi Rendang", harga: "30000", ket: "Dimasak 6 jam, daging empuk", img: "" },
+        { nama: "Paket Catering 20 pax", harga: "550000", ket: "Nasi, lauk, sayur, buah", img: "" },
+      ],
+    },
+    fashion: {
+      nama: "Tenun Loka",
+      tagline: "Kain tenun tangan, cerita dari penenun lokal",
+      kategori: "Koleksi tenun",
+      deskripsi: "Setiap lembar kain ditenun tangan oleh perajin di Nusa Tenggara dan dijahit menjadi pakaian siap pakai.",
+      wa: "081234567891",
+      ig: "tenunloka",
+      alamat: "Yogyakarta, kirim seluruh Indonesia",
+      jam: "Pengiriman Senin & Kamis",
+      produk: [
+        { nama: "Kemeja Tenun Linen", harga: "385000", ket: "Ukuran S–XL, motif ikat", img: "" },
+        { nama: "Selendang Tenun", harga: "245000", ket: "Pewarna alami, 180 × 60 cm", img: "" },
+        { nama: "Totebag Tenun", harga: "165000", ket: "Lapisan dalam kain katun", img: "" },
+      ],
+    },
+    jasa: {
+      nama: "Sigap Teknik",
+      tagline: "Servis AC dan kulkas, datang di hari yang sama",
+      kategori: "Jasa servis",
+      deskripsi: "Teknisi berpengalaman untuk AC, kulkas, dan mesin cuci. Cek dulu, lalu estimasi biaya transparan.",
+      wa: "081234567892",
+      ig: "sigapteknik",
+      alamat: "Melayani Jabodetabek",
+      jam: "Senin – Sabtu, 08.00 – 18.00",
+      produk: [
+        { nama: "Cuci AC", harga: "85000", ket: "Bongkar|Cuci lengkap|Cek freon|Garansi 7 hari", img: "" },
+        { nama: "Servis Kulkas", harga: "150000", ket: "Diagnosa|Perbaikan|Test 24 jam", img: "" },
+        { nama: "Pasang AC Baru", harga: "350000", ket: "Bracket|Pipa 3m|Vakum", img: "" },
+      ],
+    },
+    retail: {
+      nama: "Sembako Jaya",
+      tagline: "Belanja harian, harga tetangga",
+      kategori: "Toko sembako",
+      deskripsi: "Beras, minyak, gula, dan kebutuhan dapur lengkap. Pesan lewat WhatsApp, diantar sampai depan rumah.",
+      wa: "081234567893",
+      ig: "sembakojaya",
+      alamat: "Jl. Pasar Baru No. 8, Depok",
+      jam: "Setiap hari, 06.00 – 21.00",
+      produk: [
+        { nama: "Beras Premium 5 kg", harga: "68000", ket: "Pulen, kemasan baru", img: "" },
+        { nama: "Minyak Goreng 2 L", harga: "36000", ket: "Kemasan pouch", img: "" },
+        { nama: "Gula Pasir 1 kg", harga: "17500", ket: "Beli 5 lebih murah", img: "" },
+      ],
+    },
+  };
+
+  function buildTplCardPreviewHtml(t) {
+    const baseSample = TPL_CARD_SAMPLES[t.cat] || TPL_CARD_SAMPLES.kuliner;
+    const extracted = typeof globalThis.extractCustomHtmlDefaults === "function"
+      ? globalThis.extractCustomHtmlDefaults(t)
+      : null;
+    const merged = extracted ? { ...baseSample, ...extracted } : baseSample;
+    const sampleState = {
+      ...merged,
+      nama: extracted?.nama || baseSample.nama,
+      brand: t.brand || "#dc2626",
+      variant: !!t.variant,
+      heroImg: "",
+      produk: Array.isArray(merged.produk) && merged.produk.length ? merged.produk : baseSample.produk,
+    };
+    try {
+      const rendered = typeof t.render === "function" ? t.render(sampleState) : "";
+      return String(rendered || "").replace(/<link\b[^>]*fonts\.googleapis\.com[^>]*>/gi, "");
+    } catch {
+      return "";
+    }
+  }
+
+  let tplThumbScaleRaf = 0;
+  function syncTplThumbScales() {
+    cancelAnimationFrame(tplThumbScaleRaf);
+    tplThumbScaleRaf = requestAnimationFrame(() => {
+      $$("#tplAdminGrid .tpl-thumb").forEach((box) => {
+        const w = box.clientWidth;
+        if (w > 0) {
+          box.style.setProperty("--tpl-scale", (w / 1280).toFixed(4));
+        }
+      });
+    });
+  }
+
+  if (typeof ResizeObserver !== "undefined" && $("#tplAdminGrid")) {
+    const ro = new ResizeObserver(() => {
+      if (currentView === "template") syncTplThumbScales();
+    });
+    ro.observe($("#tplAdminGrid"));
+  } else {
+    window.addEventListener("resize", () => {
+      if (currentView === "template") syncTplThumbScales();
+    });
+  }
+
   function renderTplAdmin() {
+    const grid = $("#tplAdminGrid");
+    if (!grid) return;
     const templates = getTemplates();
-    $("#tplAdminGrid").innerHTML = templates.map((t) => {
+    grid.innerHTML = templates.map((t) => {
       const active = !!DB.tplActive[t.id];
       const usedCount = Number(t.usage_count || 0);
       const canDelete = usedCount === 0 && templates.length > 1;
@@ -356,30 +495,52 @@
           : "Hapus template";
       const statusNote = usedCount > 0
         ? `${active ? "Aktif" : "Nonaktif"} · ${usedCount} UMKM`
-        : (active ? "Aktif dipakai UMKM" : "Nonaktif");
+        : (active ? "Aktif" : "Nonaktif");
+      const previewDoc = buildTplCardPreviewHtml(t);
+      const isHotBadge = String(t.badge || "").toLowerCase() === "populer";
       return `
-      <div class="tpl-card">
-        <div class="tpl-top">
-          <div>
-            <div class="tpl-title-row">
-              <span class="tpl-swatch" style="background:${h(t.brand || "#dc2626")}"></span>
-              <h3>${h(t.name)}</h3>
-              ${t.badge ? `<span class="tpl-badge">${h(t.badge)}</span>` : ""}
-              ${t.custom_html ? `<span class="tpl-badge tpl-badge-html">HTML Kustom</span>` : ""}
+      <article class="tpl-card ${active ? "" : "is-off"}">
+        <div class="tpl-thumb" data-code-tpl="${h(t.id)}" title="Klik untuk melihat kode HTML & pratinjau penuh">
+          ${t.badge ? `<span class="tpl-thumb-badge ${isHotBadge ? "is-hot" : ""}">${h(t.badge)}</span>` : ""}
+          ${t.custom_html ? `<span class="tpl-thumb-kind">HTML Kustom</span>` : ""}
+          <iframe class="tpl-thumb-frame" sandbox="allow-scripts" tabindex="-1" title="Pratinjau ${h(t.name)}" srcdoc="${h(previewDoc)}"></iframe>
+        </div>
+        <div class="tpl-body">
+          <div class="tpl-top">
+            <div class="tpl-head-info">
+              <div class="tpl-title-row">
+                <span class="tpl-swatch" style="background:${h(t.brand || "#dc2626")}"></span>
+                <h3>${h(t.name)}</h3>
+              </div>
+              <small>${h(formatCategoryLabel(t.cat))}</small>
             </div>
-            <small>${h(t.cat)}</small>
+            <label class="toggle" title="${active ? "Nonaktifkan template" : "Aktifkan template"}">
+              <input type="checkbox" data-tpl="${h(t.id)}" ${active ? "checked" : ""}>
+              <span class="track"></span>
+            </label>
           </div>
-          <label class="toggle"><input type="checkbox" data-tpl="${h(t.id)}" ${active ? "checked" : ""}><span class="track"></span></label>
+          <p class="tpl-blurb">${h(t.blurb)}</p>
+          <div class="tpl-foot">
+            <span class="tpl-status ${active ? "is-on" : "is-off"}">${h(statusNote)}</span>
+            <small>${h(t.tag1)} · ${h(t.tag2)}</small>
+          </div>
         </div>
-        <p>${h(t.blurb)}</p>
-        <div class="tpl-foot"><small>${h(statusNote)}</small><small>${h(t.tag1)} · ${h(t.tag2)}</small></div>
         <div class="tpl-actions">
-          <button class="btn btn-outline" type="button" data-edit-tpl="${h(t.id)}">Edit</button>
-          <button class="btn btn-outline" type="button" data-code-tpl="${h(t.id)}">Kode HTML</button>
-          <button class="btn btn-danger" type="button" data-del-tpl="${h(t.id)}" ${canDelete ? "" : "disabled"} title="${h(deleteTitle)}">Hapus</button>
+          <button class="tpl-act-btn" type="button" data-edit-tpl="${h(t.id)}">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+            <span>Edit</span>
+          </button>
+          <button class="tpl-act-btn" type="button" data-code-tpl="${h(t.id)}">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+            <span>Kode HTML</span>
+          </button>
+          <button class="tpl-act-btn is-danger" type="button" data-del-tpl="${h(t.id)}" ${canDelete ? "" : "disabled"} title="${h(deleteTitle)}" aria-label="${h(deleteTitle)}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+          </button>
         </div>
-      </div>`;
+      </article>`;
     }).join("");
+    syncTplThumbScales();
   }
 
   /* ---------------- render: statistik ---------------- */
@@ -388,7 +549,7 @@
     $("#statBody").innerHTML = [
       { k: "Total UMKM", v: DB.umkm.length, s: "akun terdaftar", cls: "" },
       { k: "Situs tayang", v: count("Tayang"), s: "publik", cls: "ok" },
-      { k: "Antrean", v: count("Menunggu"), s: "menunggu verifikasi", cls: "hot" },
+      { k: "Antrian", v: count("Menunggu"), s: "menunggu verifikasi", cls: "hot" },
       { k: "Template aktif", v: Object.values(DB.tplActive).filter(Boolean).length, s: `dari ${totalTemplates} template`, cls: "warn" },
     ].map((x) => `<div class="stat ${x.cls}"><div class="k">${x.k}</div><div class="v">${x.v}</div><div class="s">${x.s}</div></div>`).join("");
 
@@ -400,7 +561,14 @@
     const keys = Object.keys(cats).sort((a, b) => cats[b] - cats[a]);
     const total = keys.reduce((a, k) => a + cats[k], 0);
     const palette = { kuliner: "#dc2626", fashion: "#7c3aed", jasa: "#2563eb", retail: "#0d9488" };
-    const cap = (k) => String(k).charAt(0).toUpperCase() + String(k).slice(1);
+    const extraColors = ["#d97706", "#db2777", "#059669", "#4f46e5", "#ea580c", "#0891b2"];
+    let extraIdx = 0;
+    const colorOf = (k) => {
+      if (palette[k]) return palette[k];
+      const c = extraColors[extraIdx % extraColors.length];
+      extraIdx += 1;
+      return c;
+    };
     if (!keys.length) {
       $("#statBars").innerHTML = `<p class="muted pad" style="font-size:13px">Belum ada situs tayang.</p>`;
       return;
@@ -427,18 +595,19 @@
                 const val = cats[k];
                 const pct = Math.round((val / total) * 100);
                 const heightPct = (val / axisMax) * 100;
-                const color = palette[k] || "#94a3b8";
+                const color = colorOf(k);
+                const label = formatCategoryLabel(k);
                 return `
                   <div class="bar-col">
                     <div class="bar-track">
                       <div class="bar-stack" style="height:${heightPct.toFixed(2)}%">
                         <span class="bar-val"><b>${val}</b><small>${pct}%</small></span>
-                        <div class="bar-fill" style="background:${color}" title="${h(cap(k))}: ${val} situs (${pct}%)"></div>
+                        <div class="bar-fill" style="background:${color}" title="${h(label)}: ${val} situs (${pct}%)"></div>
                       </div>
                     </div>
                     <div class="bar-label">
                       <span class="bar-dot" style="background:${color}"></span>
-                      <span>${h(cap(k))}</span>
+                      <span>${h(label)}</span>
                     </div>
                   </div>`;
               }).join("")}
@@ -449,18 +618,160 @@
   }
 
   /* ---------------- render: log aktivitas ---------------- */
-  const LOG_ICON = {
-    approve: "✓", auto: "✓", revise: "↩", note: "✎",
-    template: "▧", settings: "⚙", general: "•",
+  const LOG_META = {
+    approve: {
+      label: "Disetujui",
+      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`,
+    },
+    auto: {
+      label: "Auto tayang",
+      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+    },
+    revise: {
+      label: "Revisi",
+      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>`,
+    },
+    note: {
+      label: "Catatan",
+      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`,
+    },
+    template: {
+      label: "Template",
+      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>`,
+    },
+    settings: {
+      label: "Pengaturan",
+      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>`,
+    },
+    general: {
+      label: "Pengajuan",
+      icon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>`,
+    },
   };
+
+  let logSearch = "";
+  let logKind = "semua";
+  let logSearchTimer = null;
+
+  function formatLogExactTime(at) {
+    const d = new Date(at);
+    if (!isFinite(d.getTime())) return "";
+    return new Intl.DateTimeFormat("id-ID", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(d);
+  }
+
+  function formatLogDateGroup(at) {
+    const d = new Date(at);
+    if (!isFinite(d.getTime())) return "Tanggal tidak diketahui";
+    const now = new Date();
+    const startOf = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+    const diffDays = Math.round((startOf(now) - startOf(d)) / 86400000);
+    if (diffDays === 0) return "Hari ini";
+    if (diffDays === 1) return "Kemarin";
+    return new Intl.DateTimeFormat("id-ID", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(d);
+  }
+
+  function findUmkmForLogWho(who) {
+    const needle = String(who || "").trim().toLowerCase();
+    if (!needle) return null;
+    return (
+      DB.umkm.find((u) => {
+        const names = [displayName(u), u.business_name, u.name]
+          .filter(Boolean)
+          .map((x) => String(x).trim().toLowerCase());
+        return names.includes(needle);
+      }) || null
+    );
+  }
+
   function logRow(e, full) {
-    const icon = Object.hasOwn(LOG_ICON, e.kind) ? LOG_ICON[e.kind] : LOG_ICON.general;
+    const kind = Object.hasOwn(LOG_META, e.kind) ? e.kind : "general";
+    const meta = LOG_META[kind];
+    const whoText = e.who || "Sistem";
+    const matchedUmkm = findUmkmForLogWho(e.who);
+    const targetChip = matchedUmkm
+      ? `<button type="button" class="log-target is-link" data-detail="${h(matchedUmkm.id)}" title="Buka detail ${h(whoText)}">${h(whoText)} <span aria-hidden="true">↗</span></button>`
+      : `<span class="log-target">${h(whoText)}</span>`;
+    const exact = formatLogExactTime(e.at);
+    const rel = LOG.timeAgo(e.at);
+    const actorText = e.actor ? `Oleh ${e.actor}` : "";
+
+    if (!full) {
+      return `<div class="log-row is-compact">
+        <span class="log-ico k-${h(kind)}">${meta.icon}</span>
+        <div class="log-body">
+          <div class="log-top">
+            <b>${h(e.title)}</b>
+            <span class="log-kind k-${h(kind)}">${h(meta.label)}</span>
+          </div>
+          <div class="log-sub">${targetChip}</div>
+        </div>
+        <div class="log-meta">
+          <span class="log-time-rel" title="${h(exact)}">${h(rel)}</span>
+        </div>
+      </div>`;
+    }
+
     return `<div class="log-row">
-      <span class="log-ico k-${h(e.kind || "general")}">${icon}</span>
-      <div class="log-body"><b>${h(e.title)}</b><span>${h(e.who || "Sistem")} · ${h(LOG.timeAgo(e.at))}</span>${full && e.text ? `<p>${h(e.text)}</p>` : ""}</div>
+      <span class="log-ico k-${h(kind)}">${meta.icon}</span>
+      <div class="log-body">
+        <div class="log-top">
+          <b>${h(e.title)}</b>
+          <span class="log-kind k-${h(kind)}">${h(meta.label)}</span>
+        </div>
+        ${e.text ? `<p class="log-desc">${h(e.text)}</p>` : ""}
+        <div class="log-sub">
+          ${targetChip}
+          ${actorText ? `<span class="log-actor">${h(actorText)}</span>` : ""}
+        </div>
+      </div>
+      <div class="log-meta">
+        <span class="log-time-rel">${h(rel)}</span>
+        ${exact ? `<span class="log-time-abs">${h(exact)}</span>` : ""}
+      </div>
     </div>`;
   }
+
+  function renderLogListGrouped(items) {
+    if (!items.length) {
+      const hasFilter = logKind !== "semua" || logSearch.trim() !== "";
+      return `<div class="log-empty">
+        <b>${hasFilter ? "Tidak ada aktivitas yang cocok" : "Belum ada aktivitas tercatat"}</b>
+        <span>${hasFilter ? "Coba ubah kata kunci pencarian atau pilih kategori lain." : "Aktivitas persetujuan, revisi, dan perubahan template akan muncul di sini."}</span>
+      </div>`;
+    }
+    let lastGroup = "";
+    const parts = [];
+    items.forEach((e) => {
+      const grp = formatLogDateGroup(e.at);
+      if (grp !== lastGroup) {
+        parts.push(`<div class="log-date-head">${h(grp)}</div>`);
+        lastGroup = grp;
+      }
+      parts.push(logRow(e, true));
+    });
+    return parts.join("");
+  }
+
   function renderLogPager(p) {
+    const pagerEl = $("#logPager");
+    if (!pagerEl) return;
+    if (p.total === 0) {
+      pagerEl.innerHTML = "";
+      pagerEl.hidden = true;
+      return;
+    }
+    pagerEl.hidden = false;
     let start = Math.max(1, p.page - 3);
     const end = Math.min(p.pages, start + 6);
     start = Math.max(1, end - 6);
@@ -468,11 +779,23 @@
     for (let i = start; i <= end; i++) {
       nums.push(`<button class="pager-num ${i === p.page ? "is-active" : ""}" data-log-page="${i}" type="button" ${i === p.page ? 'aria-current="page"' : ""}>${i}</button>`);
     }
-    $("#logPager").innerHTML = `
-      <button class="pager-btn" data-log-page="${p.page - 1}" type="button" ${p.page <= 1 ? "disabled" : ""}>‹ Sebelumnya</button>
-      <div class="pager-nums">${nums.join("")}</div>
-      <button class="pager-btn" data-log-page="${p.page + 1}" type="button" ${p.page >= p.pages ? "disabled" : ""}>Berikutnya ›</button>`;
+    const fromIdx = (p.page - 1) * 8 + 1;
+    const toIdx = Math.min(p.total, (p.page - 1) * 8 + p.items.length);
+    pagerEl.innerHTML = `
+      <span class="pager-info">Menampilkan <b>${fromIdx}–${toIdx}</b> dari <b>${p.total}</b> entri</span>
+      <div class="pager-ctrl">
+        <button class="pager-btn" data-log-page="${p.page - 1}" type="button" ${p.page <= 1 ? "disabled" : ""}>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+          <span>Sebelumnya</span>
+        </button>
+        <div class="pager-nums">${nums.join("")}</div>
+        <button class="pager-btn" data-log-page="${p.page + 1}" type="button" ${p.page >= p.pages ? "disabled" : ""}>
+          <span>Berikutnya</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      </div>`;
   }
+
   function renderLogs() {
     const recent = DB.logs.slice(0, 5);
     $("#dashboardLogs").innerHTML = recent.length
@@ -481,18 +804,31 @@
 
     const p = logPageData || LOG.pageLogs(DB.logs, logPage);
     logPage = p.page;
+    const kindLabels = {
+      semua: "Semua aktivitas",
+      approve: "Aktivitas persetujuan",
+      revise: "Aktivitas revisi",
+      general: "Pengajuan publikasi",
+      note: "Catatan pendamping",
+      template: "Perubahan template",
+      settings: "Perubahan pengaturan",
+    };
+    const titleEl = $("#logListTitle");
+    if (titleEl) titleEl.textContent = kindLabels[logKind] || "Semua aktivitas";
     $("#logCount").textContent = p.total + " entri";
-    $("#logList").innerHTML = p.items.length
-      ? p.items.map((e) => logRow(e, true)).join("")
-      : `<p class="pad muted" style="font-size:13px">Belum ada aktivitas tercatat.</p>`;
+    $("#logList").innerHTML = renderLogListGrouped(p.items);
     renderLogPager(p);
   }
 
   async function loadLogsPage(page) {
     const targetPage = Math.max(1, Number(page) || 1);
     const seq = ++logFetchSeq;
+    const params = new URLSearchParams({ page: String(targetPage) });
+    if (logKind && logKind !== "semua") params.set("kind", logKind);
+    if (logSearch.trim()) params.set("q", logSearch.trim());
+
     try {
-      const res = await apiFetch(`${ROUTES.logs}?page=${encodeURIComponent(targetPage)}`);
+      const res = await apiFetch(`${ROUTES.logs}?${params.toString()}`);
       if (seq !== logFetchSeq) return;
       logPageData = {
         items: Array.isArray(res.items) ? res.items : [],
@@ -508,6 +844,73 @@
       }
     }
   }
+
+  async function exportLogsCsv() {
+    const btn = $("#btnExportLogs");
+    if (btn) btn.disabled = true;
+    try {
+      const params = new URLSearchParams({ page: "1", per_page: "200" });
+      if (logKind && logKind !== "semua") params.set("kind", logKind);
+      if (logSearch.trim()) params.set("q", logSearch.trim());
+      const res = await apiFetch(`${ROUTES.logs}?${params.toString()}`);
+      const items = Array.isArray(res.items) ? res.items : [];
+      if (!items.length) {
+        toast("Tidak ada data aktivitas untuk diekspor.");
+        return;
+      }
+      const csvCell = (val) => `"${String(val ?? "").replace(/"/g, '""')}"`;
+      const header = ["Waktu", "Kategori", "Aktivitas", "Objek / UMKM", "Pelaku", "Keterangan"];
+      const rows = items.map((e) => {
+        const kind = Object.hasOwn(LOG_META, e.kind) ? e.kind : "general";
+        return [
+          formatLogExactTime(e.at),
+          LOG_META[kind].label,
+          e.title || "",
+          e.who || "Sistem",
+          e.actor || "-",
+          e.text || "",
+        ].map(csvCell).join(",");
+      });
+      const csv = "\uFEFF" + [header.map(csvCell).join(","), ...rows].join("\r\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      const stamp = new Date().toISOString().slice(0, 10);
+      a.href = URL.createObjectURL(blob);
+      a.download = `log-aktivitas-inamikro-${stamp}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      toast(`${items.length} log aktivitas diekspor ke CSV.`);
+    } catch (err) {
+      toast(err.message || "Gagal mengekspor log aktivitas.");
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  $("#logSearch")?.addEventListener("input", (e) => {
+    logSearch = e.target.value;
+    clearTimeout(logSearchTimer);
+    logSearchTimer = setTimeout(() => {
+      logPage = 1;
+      loadLogsPage(1);
+    }, 240);
+  });
+
+  $("#logFilters")?.addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-log-kind]");
+    if (!chip) return;
+    logKind = chip.dataset.logKind || "semua";
+    $$("#logFilters .chip").forEach((c) => c.classList.toggle("is-active", c === chip));
+    logPage = 1;
+    loadLogsPage(1);
+  });
+
+  $("#btnRefreshLogs")?.addEventListener("click", () => {
+    loadLogsPage(logPage);
+    toast("Log aktivitas dimuat ulang.");
+  });
+
+  $("#btnExportLogs")?.addEventListener("click", exportLogsCsv);
 
   /* ---------------- render: pengaturan ---------------- */
   const ADMIN_PESAN = "Halo kak, butuh bantuan INAmikro.";
@@ -533,7 +936,9 @@
       renderDetail();
     }
     renderQueue();
-    renderTplAdmin();
+    if (currentView === "template") {
+      renderTplAdmin();
+    }
     renderStats();
     renderLogs();
     renderSettings();
@@ -733,6 +1138,58 @@
   let tplHtmlHasCustom = false;
   let tplPreviewTimer = null;
 
+  const CATEGORY_LABELS = {
+    kuliner: "Kuliner",
+    fashion: "Fashion",
+    jasa: "Jasa",
+    retail: "Toko & Retail",
+  };
+
+  function normalizeCategoryKey(raw) {
+    return String(raw || "").replace(/\s+/g, " ").trim().toLowerCase();
+  }
+
+  function formatCategoryLabel(cat) {
+    const key = normalizeCategoryKey(cat);
+    if (!key) return "Lainnya";
+    if (CATEGORY_LABELS[key]) return CATEGORY_LABELS[key];
+    return key.replace(/\b\p{L}/gu, (ch) => ch.toUpperCase());
+  }
+
+  function allKnownCategories() {
+    const seen = new Set(["kuliner", "fashion", "jasa", "retail"]);
+    getTemplates().forEach((t) => {
+      const k = normalizeCategoryKey(t.cat);
+      if (k) seen.add(k);
+    });
+    return [...seen];
+  }
+
+  function populateCategorySelect(selectedCat = "kuliner") {
+    const sel = $("#tplCategory");
+    const customInput = $("#tplCategoryCustom");
+    if (!sel) return;
+    const cats = allKnownCategories();
+    const target = normalizeCategoryKey(selectedCat) || "kuliner";
+    if (!cats.includes(target)) cats.push(target);
+    sel.innerHTML =
+      cats.map((c) => `<option value="${h(c)}">${h(formatCategoryLabel(c))}</option>`).join("") +
+      `<option value="__new__">+ Tambah kategori baru...</option>`;
+    sel.value = target;
+    if (customInput) {
+      customInput.value = "";
+      customInput.hidden = true;
+    }
+  }
+
+  function resolvedModalCategory() {
+    const selVal = $("#tplCategory")?.value || "kuliner";
+    if (selVal === "__new__") {
+      return normalizeCategoryKey($("#tplCategoryCustom")?.value || "");
+    }
+    return normalizeCategoryKey(selVal) || "kuliner";
+  }
+
   const CATEGORY_DEFAULTS = {
     kuliner: { layout: "warung", brand: "#dc2626", productLabel: "Menu", tag1: "Menu", tag2: "1 halaman" },
     fashion: { layout: "butik", brand: "#0f172a", productLabel: "Produk", tag1: "Katalog", tag2: "1 halaman" },
@@ -742,7 +1199,7 @@
 
   function currentLayoutKey() {
     if (editingTemplateMeta?.layout) return editingTemplateMeta.layout;
-    const cat = $("#tplCategory")?.value || "kuliner";
+    const cat = resolvedModalCategory() || "kuliner";
     return (CATEGORY_DEFAULTS[cat] || CATEGORY_DEFAULTS.kuliner).layout;
   }
 
@@ -755,7 +1212,7 @@
     const base = {
       nama: $("#tplName").value.trim() || extracted?.nama || "Usaha Contoh INAmikro",
       tagline: extracted?.tagline || "Produk dan layanan terbaik untuk pelanggan setiap hari",
-      kategori: extracted?.kategori || $("#tplCategory").value || "kuliner",
+      kategori: extracted?.kategori || formatCategoryLabel(resolvedModalCategory() || "kuliner"),
       deskripsi: extracted?.deskripsi || $("#tplBlurb").value.trim() || "Menyediakan produk pilihan berkualitas dengan pelayanan ramah dan cepat.",
       brand,
       variant: !!editingTemplateMeta?.variant,
@@ -872,12 +1329,12 @@
     $("#tplModalSave").textContent = tpl ? "Simpan perubahan" : "Tambah template";
     $("#btnDefaultTplHtml").textContent = tpl && !tpl.is_custom ? "Reset HTML bawaan" : "Muat HTML starter";
 
-    const cat = tpl?.cat || "kuliner";
+    const cat = normalizeCategoryKey(tpl?.cat) || "kuliner";
     const def = CATEGORY_DEFAULTS[cat] || CATEGORY_DEFAULTS.kuliner;
     const color = /^#[0-9a-fA-F]{6}$/.test(String(tpl?.brand || "")) ? String(tpl.brand) : def.brand;
 
     $("#tplName").value = tpl?.name || "";
-    $("#tplCategory").value = cat;
+    populateCategorySelect(cat);
     $("#tplBrandColor").value = color;
     $("#tplBrandHex").value = color;
     $("#tplProductLabel").value = tpl?.productLabel || def.productLabel;
@@ -940,14 +1397,32 @@
   });
 
   $("#tplCategory")?.addEventListener("change", (e) => {
+    const val = e.target.value;
+    const customInput = $("#tplCategoryCustom");
+    if (val === "__new__") {
+      if (customInput) {
+        customInput.hidden = false;
+        customInput.value = "";
+        customInput.focus();
+      }
+      return;
+    }
+    if (customInput) {
+      customInput.hidden = true;
+      customInput.value = "";
+    }
     if (editingTemplateId) return;
-    const def = CATEGORY_DEFAULTS[e.target.value];
+    const def = CATEGORY_DEFAULTS[val];
     if (!def) return;
     $("#tplBrandColor").value = def.brand;
     $("#tplBrandHex").value = def.brand;
     $("#tplProductLabel").value = def.productLabel;
     $("#tplTag1").value = def.tag1;
     $("#tplTag2").value = def.tag2;
+    scheduleTplHtmlPreview();
+  });
+
+  $("#tplCategoryCustom")?.addEventListener("input", () => {
     scheduleTplHtmlPreview();
   });
 
@@ -1024,6 +1499,7 @@
     e.preventDefault();
     const saveBtn = $("#tplModalSave");
     const name = $("#tplName").value.trim();
+    const category = resolvedModalCategory();
     const blurb = $("#tplBlurb").value.trim();
     const brandHex = $("#tplBrandHex").value.trim();
 
@@ -1031,6 +1507,24 @@
       setTplModalTab("info");
       toast("Nama template wajib diisi.");
       $("#tplName").focus();
+      return;
+    }
+    if (!category) {
+      setTplModalTab("info");
+      toast("Nama kategori baru wajib diisi.");
+      ($("#tplCategory").value === "__new__" ? $("#tplCategoryCustom") : $("#tplCategory"))?.focus();
+      return;
+    }
+    if (category.length > 30) {
+      setTplModalTab("info");
+      toast("Kategori maksimal 30 karakter.");
+      $("#tplCategoryCustom")?.focus();
+      return;
+    }
+    if (!/^[\p{L}\p{N}\s&-]+$/u.test(category)) {
+      setTplModalTab("info");
+      toast("Kategori hanya boleh berisi huruf, angka, spasi, tanda hubung, atau &.");
+      $("#tplCategoryCustom")?.focus();
       return;
     }
     if (!/^#[0-9a-fA-F]{6}$/.test(brandHex)) {
@@ -1052,7 +1546,7 @@
 
     const payload = {
       name,
-      category: $("#tplCategory").value,
+      category,
       brand_color: brandHex,
       product_label: $("#tplProductLabel").value.trim() || "Produk",
       tag1: $("#tplTag1").value.trim() || "Katalog",

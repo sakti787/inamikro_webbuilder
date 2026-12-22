@@ -14,6 +14,47 @@ const rupiah = (v) => {
 
 const waLink = (wa = "") => "https://wa.me/" + String(wa).replace(/[^\d]/g, "").replace(/^0/, "62");
 
+const SOCIAL_META = [
+  { key: "ig", label: "Instagram", host: "instagram.com", prefix: "https://instagram.com/", atPrefix: true, labelRe: /instagram|\big\b/i },
+  { key: "tiktok", label: "TikTok", host: "tiktok.com", prefix: "https://tiktok.com/@", atPrefix: true, labelRe: /tiktok/i },
+  { key: "fb", label: "Facebook", host: "facebook.com", prefix: "https://facebook.com/", atPrefix: false, labelRe: /facebook|\bfb\b/i },
+  { key: "shopee", label: "Shopee", host: "shopee.co.id", prefix: "https://shopee.co.id/", atPrefix: false, labelRe: /shopee/i },
+  { key: "tokopedia", label: "Tokopedia", host: "tokopedia.com", prefix: "https://tokopedia.com/", atPrefix: false, labelRe: /tokopedia/i },
+];
+
+const cleanSocialHandle = (raw = "") =>
+  String(raw || "")
+    .trim()
+    .replace(/^https?:\/\/(?:www\.|m\.)?(?:instagram\.com|tiktok\.com|facebook\.com|fb\.com|shopee\.co\.id|tokopedia\.com)\//i, "")
+    .replace(/^@+/, "")
+    .replace(/\/+$/, "");
+
+const socialUrl = (key, raw = "") => {
+  const val = String(raw || "").trim();
+  if (!val) return "";
+  if (/^https?:\/\//i.test(val)) return val;
+  const meta = SOCIAL_META.find((m) => m.key === key);
+  if (!meta) return "";
+  const handle = cleanSocialHandle(val);
+  return handle ? meta.prefix + encodeURIComponent(handle).replace(/%2F/gi, "/") : "";
+};
+
+const socialLabelText = (key, raw = "") => {
+  const meta = SOCIAL_META.find((m) => m.key === key);
+  const handle = cleanSocialHandle(raw);
+  if (!meta) return handle;
+  if (!handle) return meta.label;
+  if (meta.atPrefix) return `${meta.label} @${handle}`;
+  return `${meta.label} · ${handle}`;
+};
+
+const socialRowDisplay = (key, raw = "") => {
+  const meta = SOCIAL_META.find((m) => m.key === key);
+  const handle = cleanSocialHandle(raw);
+  if (!handle) return meta?.label || "";
+  return meta?.atPrefix ? `@${handle}` : handle;
+};
+
 const slugTpl = (nama) =>
   String(nama || "")
     .toLowerCase()
@@ -129,6 +170,23 @@ const CLIENT_JS = `
   document.addEventListener('click',function(e){
     var im=e.target && e.target.closest ? e.target.closest('img[data-zoom]') : null;
     if(im && im.src) openLb(im.src);
+    var a=e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
+    if(!a) return;
+    var href=a.getAttribute('href')||'';
+    if(href==='#'){
+      e.preventDefault();
+      window.scrollTo({top:0,behavior:'smooth'});
+      return;
+    }
+    var id=href.slice(1);
+    var target=id ? document.getElementById(id) : null;
+    if(target){
+      e.preventDefault();
+      target.scrollIntoView({behavior:'smooth',block:'start'});
+    } else if(/^(top|beranda|home)$/i.test(id)){
+      e.preventDefault();
+      window.scrollTo({top:0,behavior:'smooth'});
+    }
   });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape') closeLb(); });
 
@@ -215,7 +273,7 @@ ${css}
 </style></head>
 <body class="${state.variant ? "v2" : ""}" data-jam="${esc(state.jam || "")}" data-share-text="Lihat ${esc(state.nama || "usaha")} di INAweb Studio">
 ${body}
-<footer class="foot"><div class="wrap fw"><span>© ${new Date().getFullYear()} ${esc(state.nama)}</span><span>Dibuat dengan <b>INAweb Studio</b></span></div></footer>
+<footer class="foot" data-inaweb-footer="1"><div class="wrap fw" style="justify-content:center;text-align:center"><span>© ${new Date().getFullYear()} ${esc(String(state.nama || "Usaha UMKM").trim())}. Hak cipta dilindungi. Supported By <b>INAmikro</b></span></div></footer>
 <script>${CLIENT_JS}</script>
 </body></html>`;
 }
@@ -234,14 +292,25 @@ const produkList = (state, cls = "") => {
     .join("");
 };
 
-const kontakBar = (state, extra = "") => `
+const kontakBar = (state, extra = "") => {
+  const socials = SOCIAL_META.map((m) => {
+    const val = String(state[m.key] || "").trim();
+    const href = socialUrl(m.key, val);
+    if (!val || !href) return "";
+    const cls = m.key === "ig" ? "cig" : "csoc";
+    return `<a class="${cls}" href="${esc(href)}" target="_blank" rel="noopener">${esc(socialLabelText(m.key, val))}</a>`;
+  })
+    .filter(Boolean)
+    .join("");
+  return `
   <div class="contact">
     ${state.alamat ? `<span>📍 ${esc(state.alamat)}</span>` : ""}
     ${state.jam ? `<span>🕒 ${esc(state.jam)}</span>` : ""}
     ${state.wa ? `<a class="cwa" href="${waLink(state.wa)}" target="_blank" rel="noopener">WhatsApp</a>` : ""}
     ${state.alamat ? `<a class="cmap" href="${mapsLink(state.alamat)}" target="_blank" rel="noopener">🗺 Petunjuk arah</a>` : ""}
-    ${state.ig ? `<a class="cig" href="https://instagram.com/${esc(String(state.ig).replace("@", ""))}" target="_blank" rel="noopener">@${esc(String(state.ig).replace("@", ""))}</a>` : ""}
+    ${socials}
   </div>${extra}`;
+};
 
 /* ============================================================
    1. WARUNG — kuliner, hero terbelah + daftar menu
@@ -331,7 +400,7 @@ function tplWarung(s) {
     <div>
       <h2>Tentang ${esc(s.nama)}</h2>
       <p>${esc(s.deskripsi)}</p>
-      ${kontakBar(s)}
+      <div id="kontak">${kontakBar(s)}</div>
     </div>
     <div class="photo" style="aspect-ratio:4/3">${imgOr(s.heroImg, `<div class="ph">${esc(s.nama).charAt(0)}</div>`)}</div>
   </div></section>`;
@@ -413,7 +482,7 @@ function tplButik(s) {
 
   <section id="tentang"><div class="wrap story">
     <div><h2>Tentang ${esc(s.nama)}</h2></div>
-    <div><p>${esc(s.deskripsi)}</p>${kontakBar(s)}</div>
+    <div><p>${esc(s.deskripsi)}</p><div id="kontak">${kontakBar(s)}</div></div>
   </div></section>`;
 
   return doc(s, css, body);
@@ -768,7 +837,23 @@ function extractCustomHtmlDefaults(tpl) {
       if (/alamat|lokasi/.test(label) && !extracted.alamat) extracted.alamat = val;
       else if (/jam|buka|operasional/.test(label) && !extracted.jam) extracted.jam = val;
       else if (/whatsapp|\bwa\b|telepon|hp/.test(label) && !extracted.wa) extracted.wa = val;
-      else if (/instagram|\big\b/.test(label) && !extracted.ig) extracted.ig = val.replace(/^@/, "");
+      else {
+        SOCIAL_META.forEach((m) => {
+          if (m.labelRe.test(label) && !extracted[m.key]) {
+            extracted[m.key] = cleanSocialHandle(val);
+          }
+        });
+      }
+    });
+
+    SOCIAL_META.forEach((m) => {
+      if (extracted[m.key]) return;
+      const anchor = docObj.querySelector(`a[href*="${m.host}"]`);
+      const href = anchor?.getAttribute("href") || "";
+      if (href) {
+        const handle = cleanSocialHandle(href);
+        if (handle) extracted[m.key] = handle;
+      }
     });
 
     if (!extracted.wa) {
@@ -811,7 +896,6 @@ function applyStateToStaticHtml(html, s, usedTokens) {
     const alamat = String(s.alamat || "").trim();
     const jam = String(s.jam || "").trim();
     const wa = String(s.wa || "").trim();
-    const ig = String(s.ig || "").trim().replace(/^@/, "");
     const heroSafe = isSafeImg(s.heroImg) ? String(s.heroImg).trim() : "";
 
     /* 1. Brand color via detected CSS custom property */
@@ -979,7 +1063,7 @@ function applyStateToStaticHtml(html, s, usedTokens) {
       }
     }
 
-    /* 8. Kontak: WhatsApp, Alamat, Jam buka, Instagram */
+    /* 8. Kontak: WhatsApp, Alamat, Jam buka, Media Sosial & Marketplace */
     if (docObj.body) {
       if (jam) docObj.body.setAttribute("data-jam", jam);
       if (nama) docObj.body.setAttribute("data-share-text", `Lihat ${nama} di INAweb Studio`);
@@ -992,26 +1076,153 @@ function applyStateToStaticHtml(html, s, usedTokens) {
         a.setAttribute("rel", "noopener");
       });
     }
-    if (!usedTokens.has("ig") && ig) {
-      docObj.querySelectorAll('a[href*="instagram.com"]').forEach((a) => {
-        a.setAttribute("href", `https://instagram.com/${ig}`);
-      });
-    }
-    docObj.querySelectorAll(".detail-row, .info-row, .contact-row").forEach((row) => {
+
+    SOCIAL_META.forEach((m) => {
+      const val = String(s[m.key] || "").trim();
+      const href = socialUrl(m.key, val);
+      if (!usedTokens.has(m.key) && !usedTokens.has(`${m.key}_url`) && href) {
+        docObj.querySelectorAll(`a[href*="${m.host}"]`).forEach((a) => {
+          a.setAttribute("href", href);
+          a.setAttribute("target", "_blank");
+          a.setAttribute("rel", "noopener");
+        });
+      }
+    });
+
+    const rows = [...docObj.querySelectorAll(".detail-row, .info-row, .contact-row")];
+    const rowContainer = rows.length ? rows[0].parentElement : null;
+    const rowTemplate = rows.length ? rows[rows.length - 1].cloneNode(true) : null;
+    const handledSocialRows = new Set();
+
+    rows.forEach((row) => {
       const cells = row.children;
       if (cells.length < 2) return;
       const label = (cells[0].textContent || "").trim().toLowerCase();
       if (/alamat|lokasi/.test(label) && alamat && !usedTokens.has("alamat")) {
         cells[1].textContent = alamat;
-      } else if (/jam|buka|operasional/.test(label) && jam && !usedTokens.has("jam")) {
+        return;
+      }
+      if (/jam|buka|operasional/.test(label) && jam && !usedTokens.has("jam")) {
         cells[1].textContent = jam;
-      } else if (/whatsapp|\bwa\b|telepon|hp/.test(label) && wa && !usedTokens.has("wa")) {
+        return;
+      }
+      if (/whatsapp|\bwa\b|telepon|hp/.test(label) && wa && !usedTokens.has("wa")) {
         cells[1].textContent = wa;
-      } else if (/instagram|\big\b/.test(label) && !usedTokens.has("ig")) {
-        cells[1].textContent = ig ? `@${ig}` : "-";
+        return;
+      }
+      const matchedSocial = SOCIAL_META.find((m) => m.labelRe.test(label));
+      if (matchedSocial && !usedTokens.has(matchedSocial.key)) {
+        handledSocialRows.add(matchedSocial.key);
+        const val = String(s[matchedSocial.key] || "").trim();
+        const href = socialUrl(matchedSocial.key, val);
+        if (!val || !href) {
+          row.remove();
+        } else {
+          cells[1].textContent = "";
+          const a = docObj.createElement("a");
+          a.setAttribute("href", href);
+          a.setAttribute("target", "_blank");
+          a.setAttribute("rel", "noopener");
+          a.textContent = socialRowDisplay(matchedSocial.key, val);
+          cells[1].appendChild(a);
+        }
       }
     });
 
+    if (rowContainer && rowTemplate) {
+      SOCIAL_META.forEach((m) => {
+        if (handledSocialRows.has(m.key) || usedTokens.has(m.key)) return;
+        const val = String(s[m.key] || "").trim();
+        const href = socialUrl(m.key, val);
+        if (!val || !href) return;
+        const clone = rowTemplate.cloneNode(true);
+        if (clone.children.length >= 2) {
+          clone.children[0].textContent = m.label;
+          clone.children[1].textContent = "";
+          const a = docObj.createElement("a");
+          a.setAttribute("href", href);
+          a.setAttribute("target", "_blank");
+          a.setAttribute("rel", "noopener");
+          a.textContent = socialRowDisplay(m.key, val);
+          clone.children[1].appendChild(a);
+          rowContainer.appendChild(clone);
+        }
+      });
+    } else {
+      const contactBarEl = docObj.querySelector(".contact");
+      if (contactBarEl) {
+        SOCIAL_META.forEach((m) => {
+          if (usedTokens.has(m.key) || usedTokens.has("kontak_html")) return;
+          const val = String(s[m.key] || "").trim();
+          const href = socialUrl(m.key, val);
+          if (!val || !href) return;
+          if (contactBarEl.querySelector(`a[href*="${m.host}"]`)) return;
+          const a = docObj.createElement("a");
+          a.className = m.key === "ig" ? "cig" : "csoc";
+          a.setAttribute("href", href);
+          a.setAttribute("target", "_blank");
+          a.setAttribute("rel", "noopener");
+          a.textContent = socialLabelText(m.key, val);
+          contactBarEl.appendChild(a);
+        });
+      }
+    }
+
+    return "<!doctype html>\n" + docObj.documentElement.outerHTML;
+  } catch {
+    return html;
+  }
+}
+
+function ensurePermanentFooter(html, s) {
+  const year = new Date().getFullYear();
+  const nama = String(s?.nama || "Usaha UMKM").trim() || "Usaha UMKM";
+  const footerHtml = `© ${year} ${esc(nama)}. Hak cipta dilindungi. Supported By <b>INAmikro</b>`;
+
+  if (typeof DOMParser === "undefined") {
+    if (/Supported By\s*<b>INAmikro<\/b>/i.test(html)) return html;
+    const block = `<footer data-inaweb-footer="1" style="border-top:1px solid rgba(148,163,184,.25);padding:22px 20px;text-align:center;font-size:12px;color:#64748b;background:#fff">${footerHtml}</footer>`;
+    return /<\/body>/i.test(html) ? html.replace(/<\/body>/i, `${block}\n</body>`) : `${html}\n${block}`;
+  }
+
+  try {
+    const parser = new DOMParser();
+    const docObj = parser.parseFromString(html, "text/html");
+    const existingPerm = docObj.querySelector('[data-inaweb-footer="1"]');
+    if (existingPerm) {
+      const targetSpan = existingPerm.querySelector("span") || existingPerm;
+      targetSpan.innerHTML = footerHtml;
+      return "<!doctype html>\n" + docObj.documentElement.outerHTML;
+    }
+
+    const footerEl = docObj.querySelector("footer");
+    if (footerEl) {
+      if (footerEl.children.length === 0 && /©|&copy;|copyright|hak\s+cipta|hak\s+dilindungi/i.test(footerEl.textContent || "")) {
+        footerEl.setAttribute("data-inaweb-footer", "1");
+        footerEl.innerHTML = footerHtml;
+        return "<!doctype html>\n" + docObj.documentElement.outerHTML;
+      }
+      const leaves = [...footerEl.querySelectorAll("div, p, span, small")].filter(
+        (el) => el.children.length === 0 && /©|&copy;|copyright|hak\s+cipta|hak\s+dilindungi/i.test(el.textContent || "")
+      );
+      if (leaves.length) {
+        leaves[leaves.length - 1].setAttribute("data-inaweb-footer", "1");
+        leaves[leaves.length - 1].innerHTML = footerHtml;
+      } else {
+        const bar = docObj.createElement("div");
+        bar.setAttribute("data-inaweb-footer", "1");
+        bar.style.cssText = "margin-top:16px;padding-top:14px;border-top:1px solid rgba(148,163,184,.25);text-align:center;font-size:12px;opacity:.85";
+        bar.innerHTML = footerHtml;
+        footerEl.appendChild(bar);
+      }
+      return "<!doctype html>\n" + docObj.documentElement.outerHTML;
+    }
+
+    const permFooter = docObj.createElement("footer");
+    permFooter.setAttribute("data-inaweb-footer", "1");
+    permFooter.style.cssText = "border-top:1px solid rgba(148,163,184,.25);padding:22px 20px;text-align:center;font-size:12px;color:#64748b;background:#fff";
+    permFooter.innerHTML = footerHtml;
+    (docObj.body || docObj.documentElement).appendChild(permFooter);
     return "<!doctype html>\n" + docObj.documentElement.outerHTML;
   } catch {
     return html;
@@ -1031,7 +1242,16 @@ function renderCustomHtml(templateHtml, state, layout = "warung") {
     brand: esc(brand),
     wa: esc(s.wa || ""),
     wa_url: s.wa ? waLink(s.wa) : "#kontak",
-    ig: esc(String(s.ig || "").replace(/^@/, "")),
+    ig: esc(cleanSocialHandle(s.ig || "")),
+    ig_url: esc(socialUrl("ig", s.ig || "") || "#kontak"),
+    tiktok: esc(cleanSocialHandle(s.tiktok || "")),
+    tiktok_url: esc(socialUrl("tiktok", s.tiktok || "") || "#kontak"),
+    fb: esc(cleanSocialHandle(s.fb || "")),
+    fb_url: esc(socialUrl("fb", s.fb || "") || "#kontak"),
+    shopee: esc(cleanSocialHandle(s.shopee || "")),
+    shopee_url: esc(socialUrl("shopee", s.shopee || "") || "#kontak"),
+    tokopedia: esc(cleanSocialHandle(s.tokopedia || "")),
+    tokopedia_url: esc(socialUrl("tokopedia", s.tokopedia || "") || "#kontak"),
     alamat: esc(s.alamat || ""),
     jam: esc(s.jam || ""),
     hero_img: esc(heroSafe),
@@ -1065,6 +1285,8 @@ ${html}
   if (usedTokens.size < 4) {
     html = applyStateToStaticHtml(html, s, usedTokens);
   }
+
+  html = ensurePermanentFooter(html, s);
 
   if (/<\/body>/i.test(html)) {
     return html.replace(/<\/body>/i, `<script>${CLIENT_JS}</script>\n</body>`);
