@@ -39,6 +39,123 @@ function normalizeProduct(p) {
 }
 
 const BUILTIN_SAMPLES = {
+  warung: {
+    nama: "Warung Rasa Bu Sari",
+    tagline: "Masakan rumahan hangat dengan bumbu segar setiap pagi",
+    kategori: "Warung makan & katering",
+    deskripsi:
+      "Menyajikan lauk rumahan segar, paket nasi kotak, dan katering keluarga yang dimasak setiap pagi dengan bahan pilihan. Siap antar area sekitar.",
+    wa: "081234567890",
+    ig: "warungrasa.busari",
+    alamat: "Jl. Melati No. 12, Bekasi",
+    jam: "Setiap hari, 08.00 – 21.00",
+    produk: [
+      { nama: "Nasi Ayam Bakar Madu", harga: "25000", ket: "Ayam kampung bakar bumbu kecap, lalapan segar, sambal terasi" },
+      { nama: "Nasi Rendang Daging Sapi", harga: "32000", ket: "Dimasak perlahan dengan santan kental dan rempah pilihan" },
+      { nama: "Soto Betawi Kuah Santan", harga: "28000", ket: "Daging sapi empuk, emping renyah, acar segar" },
+      { nama: "Paket Nasi Kotak 20 Pax", harga: "520000", ket: "Cocok untuk rapat kantor, syukuran, atau arisan keluarga" },
+    ],
+  },
+  "warung-2": {
+    nama: "Dapur Bunda Kue & Frozen",
+    tagline: "Kue rumahan lembut dan frozen food praktis untuk keluarga",
+    kategori: "Kue rumahan & frozen food",
+    deskripsi:
+      "Dipanggang dan dikemas higienis setiap hari tanpa pengawet. Tersedia kue basah, bolu hantaran, serta stok frozen food siap goreng untuk sarapan maupun bekal.",
+    wa: "081234567894",
+    ig: "dapurbunda.kue",
+    alamat: "Perum Griya Indah Blok C4, Tangerang",
+    jam: "Selasa – Minggu, 07.30 – 19.00",
+    produk: [
+      { nama: "Bolu Tape Keju Panggang", harga: "78000", ket: "Loyang 20 cm, tekstur lembut dengan taburan keju parut" },
+      { nama: "Risoles Ragout Creamy (Isi 10)", harga: "45000", ket: "Tersedia siap goreng atau frozen tahan 1 bulan di freezer" },
+      { nama: "Dimsum Ayam Udang (Isi 15)", harga: "58000", ket: "Padat daging, lengkap dengan saus chili oil rumahan" },
+    ],
+  },
+  butik: {
+    nama: "Butik Ayu Atelier",
+    tagline: "Potongan busana tenang untuk keseharian dan momen istimewa",
+    kategori: "Busana siap pakai",
+    deskripsi:
+      "Kami merancang pakaian wanita dengan pilihan katun, linen, dan brokat yang nyaman dipakai seharian. Jahitan rapi dengan jumlah produksi terbatas di setiap koleksi.",
+    wa: "081234567891",
+    ig: "butikayu.atelier",
+    alamat: "Jl. Kemang Selatan No. 19, Jakarta Selatan",
+    jam: "Senin – Sabtu, 10.00 – 19.00",
+    produk: [
+      { nama: "Dress Midi Linen Alami", harga: "365000", ket: "Ukuran S–XL, bahan linen adem dengan saku samping" },
+      { nama: "Kebaya Modern Katun Bordir", harga: "445000", ket: "Potongan ringan untuk kondangan dan acara formal" },
+      { nama: "Outer Kimono Tenun Halus", harga: "320000", ket: "All size, cocok dipadukan dengan inner polos" },
+    ],
+  },
+  "butik-2": {
+    nama: "Galeri Loka",
+    tagline: "Kain tenun tangan dan aksesori lokal dari perajin Nusantara",
+    kategori: "Fashion & kerajinan lokal",
+    deskripsi:
+      "Setiap kain dan aksesori dikurasi langsung dari perajin lokal dengan pewarnaan ramah lingkungan, lalu diolah menjadi produk fungsional untuk keseharian modern.",
+    wa: "081234567895",
+    ig: "galeriloka.id",
+    alamat: "Jl. Prawirotaman No. 15, Yogyakarta",
+    jam: "Setiap hari, 09.30 – 20.00",
+    produk: [
+      { nama: "Kemeja Tenun Ikat", harga: "385000", ket: "Ukuran S–XL, katun tenun tangan" },
+      { nama: "Selendang Pewarna Alami", harga: "245000", ket: "Ukuran 180 × 60 cm, motif tradisional" },
+      { nama: "Tas Bahu Tenun Kanvas", harga: "195000", ket: "Furing katun tebal, muat laptop 14 inci" },
+      { nama: "Pouch Etnik Handwoven", harga: "95000", ket: "Resleting kuningan, praktis untuk harian" },
+    ],
+  },
+  "jasa-2": {
+    nama: "Bengkel Sigap Motor & Servis",
+    tagline: "Servis cepat, pengecekan teliti, langsung ditangani mekanik",
+    kategori: "Bengkel & servis harian",
+    deskripsi:
+      "Melayani servis rutin, ganti oli, perbaikan kelistrikan, dan layanan darurat panggilan. Estimasi biaya selalu kami sampaikan di awal sebelum pengerjaan.",
+    wa: "081234567892",
+    ig: "bengkelsigap.id",
+    alamat: "Jl. Raya Kalimalang No. 44, Jakarta Timur",
+    jam: "Setiap hari, 08.00 – 19.00",
+    produk: [
+      { nama: "Servis Ringan & Ganti Oli", harga: "95000", ket: "Cek rem & rantai|Bersih filter udara|Oli mesin standar" },
+      { nama: "Tune Up Injeksi Lengkap", harga: "165000", ket: "Scan injeksi|Bersih throttle body|Setel klep & CVT" },
+      { nama: "Servis CVT & Penggantian V-Belt", harga: "140000", ket: "Bersih ruang CVT|Cek roller & kampas ganda" },
+      { nama: "Tambal Ban Tubeless & Cek Angin", harga: "25000", ket: "Pengerjaan 10 menit|Cek tekanan depan & belakang" },
+    ],
+  },
+  toko: {
+    nama: "Toko Kelontong Berkah",
+    tagline: "Kebutuhan rumah tangga lengkap, siap antar sampai depan rumah",
+    kategori: "Toko kelontong harian",
+    deskripsi:
+      "Menyediakan kebutuhan harian mulai dari perlengkapan mandi, kebersihan rumah, minuman dingin, hingga kebutuhan dapur. Pesan lewat WhatsApp tanpa antre.",
+    wa: "081234567896",
+    ig: "tokoberkah.harian",
+    alamat: "Jl. Cempaka Raya No. 7, Bandung",
+    jam: "Setiap hari, 06.30 – 21.30",
+    produk: [
+      { nama: "Deterjen Cair 800 ml", harga: "21500", ket: "Kemasan pouch refill, wangi tahan lama" },
+      { nama: "Air Mineral Galon Isi Ulang", harga: "22000", ket: "Bisa antar langsung ke rumah area sekitar" },
+      { nama: "Sabun Mandi Keluarga 450 ml", harga: "24000", ket: "Pilihan aroma segar & lembut di kulit" },
+      { nama: "Paket Kopi & Teh Sachet", harga: "32000", ket: "Isi 1 renceng kopi + 1 kotak teh celup" },
+    ],
+  },
+  "toko-2": {
+    nama: "Agen Sembako Jaya",
+    tagline: "Bahan pokok segar untuk kebutuhan dapur maupun stok warung",
+    kategori: "Agen sembako & grosir",
+    deskripsi:
+      "Sedia beras, minyak goreng, gula pasir, telur segar, dan kebutuhan pokok lainnya dengan harga eceran bersahabat maupun paket grosir untuk warung makan.",
+    wa: "081234567893",
+    ig: "sembakojaya.agen",
+    alamat: "Jl. Pasar Baru No. 8, Depok",
+    jam: "Setiap hari, 06.00 – 21.00",
+    produk: [
+      { nama: "Beras Pulen Premium 5 kg", harga: "72000", ket: "Beras baru bersih tanpa pemutih, stok harian" },
+      { nama: "Minyak Goreng Kemasan 2 L", harga: "35500", ket: "Pouch 2 liter, tersedia beli karton untuk warung" },
+      { nama: "Gula Pasir Kristal 1 kg", harga: "17500", ket: "Kemasan pabrik 1 kg, manis alami" },
+      { nama: "Telur Ayam Negeri 1 kg", harga: "29000", ket: "Segar langsung dari peternak, isi ±16 butir" },
+    ],
+  },
   kuliner: {
     nama: "Dapur Bu Sari",
     tagline: "Masakan rumahan, rasa yang bikin rindu",
@@ -267,7 +384,7 @@ function defaultsFor(t, opts = {}) {
     ],
   };
 
-  const sample = BUILTIN_SAMPLES[t.cat] || BUILTIN_SAMPLES.kuliner;
+  const sample = BUILTIN_SAMPLES[t.id] || BUILTIN_SAMPLES[t.cat] || BUILTIN_SAMPLES.kuliner;
   const htmlDefaults = typeof globalThis.extractCustomHtmlDefaults === "function"
     ? globalThis.extractCustomHtmlDefaults(t)
     : null;
