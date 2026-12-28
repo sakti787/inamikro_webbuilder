@@ -12,6 +12,7 @@ use App\Models\SiteHistory;
 use App\Models\User;
 use App\Services\ContentModerationService;
 use App\Services\SiteHtmlSanitizer;
+use App\Services\SlugService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +31,7 @@ class SiteApiController extends Controller
         return response()->json([
             'site' => $user->site()->first(),
             'slug' => $user->slug,
-            'public_url' => url('/'.$user->slug),
+            'public_url' => SlugService::publicUrl($user->slug),
         ]);
     }
 
@@ -112,7 +113,7 @@ class SiteApiController extends Controller
         return response()->json([
             'site' => $site->fresh(),
             'slug' => $user->slug,
-            'public_url' => url('/'.$user->slug),
+            'public_url' => SlugService::publicUrl($user->slug),
             'remoderation_triggered' => $remoderationTriggered,
         ]);
     }
@@ -229,7 +230,7 @@ class SiteApiController extends Controller
         return response()->json([
             'site' => $site->fresh(),
             'slug' => $user->slug,
-            'public_url' => url('/'.$user->slug),
+            'public_url' => SlugService::publicUrl($user->slug),
             'remoderation_triggered' => $remoderationTriggered,
         ]);
     }

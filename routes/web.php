@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\MediaApiController;
 use App\Http\Controllers\Api\SiteApiController;
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\PublicSiteController;
+use App\Http\Controllers\SiteReportController;
 use App\Http\Controllers\StudioController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -52,6 +53,7 @@ Route::prefix('api/admin')->middleware(['auth', 'role:admin'])->group(function (
     Route::post('/umkm/{user}/takedown', [AdminApiController::class, 'takedown'])->name('api.admin.umkm.takedown');
     Route::post('/umkm/{user}/suspend', [AdminApiController::class, 'suspendUser'])->name('api.admin.umkm.suspend');
     Route::post('/umkm/{user}/unsuspend', [AdminApiController::class, 'unsuspendUser'])->name('api.admin.umkm.unsuspend');
+    Route::post('/reports/{report}/resolve', [AdminApiController::class, 'resolveReport'])->name('api.admin.reports.resolve');
     Route::patch('/umkm/{user}/note', [AdminApiController::class, 'saveNote'])->name('api.admin.umkm.note');
     Route::post('/templates', [AdminApiController::class, 'storeTemplate'])->name('api.admin.templates.store');
     Route::put('/templates/{templateId}', [AdminApiController::class, 'updateTemplate'])->name('api.admin.templates.update');
@@ -70,6 +72,15 @@ Route::prefix('api')->middleware(['auth', 'role:umkm'])->group(function (): void
     Route::delete('/media', [MediaApiController::class, 'destroy'])->name('api.media.destroy');
 });
 
-Route::get('/{slug}', PublicSiteController::class)
+Route::get('/inamikro/{slug}/laporkan', [SiteReportController::class, 'create'])
+    ->where('slug', '[a-z0-9-]+')
+    ->name('public.site.report.create');
+
+Route::post('/inamikro/{slug}/laporkan', [SiteReportController::class, 'store'])
+    ->where('slug', '[a-z0-9-]+')
+    ->middleware('throttle:5,10')
+    ->name('public.site.report.store');
+
+Route::get('/inamikro/{slug}', PublicSiteController::class)
     ->where('slug', '[a-z0-9-]+')
     ->name('public.site');

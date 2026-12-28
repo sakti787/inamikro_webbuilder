@@ -156,7 +156,7 @@
         <div class="preview-wrap">
           <div class="preview-chrome">
             <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-            <span class="url">{{ $publicBaseUrl }}/<span id="previewDomain">{{ $user->slug }}</span></span>
+            <span class="url">{{ $publicSiteBaseUrl }}/<span id="previewDomain">{{ $user->slug }}</span></span>
             <div class="seg seg-sm" id="deviceToggle">
               <button class="seg-btn is-active" data-device="desktop" type="button">Desktop</button>
               <button class="seg-btn" data-device="mobile" type="button">Ponsel</button>

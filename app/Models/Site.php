@@ -56,4 +56,12 @@ class Site extends Model
     {
         return $this->hasMany(SiteHistory::class);
     }
+
+    /**
+     * Get public abuse reports submitted against this site.
+     */
+    public function reports(): HasMany
+    {
+        return $this->hasMany(SiteReport::class);
+    }
 }

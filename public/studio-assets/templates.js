@@ -75,7 +75,7 @@ const slugTpl = (nama) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "") || "usaha-kamu";
 
-const siteUrl = (state) => window.INAWEB_CONFIG?.publicSiteUrl || ("https://inamikro.co.id/" + slugTpl(state.nama));
+const siteUrl = (state) => window.INAWEB_CONFIG?.publicSiteUrl || ("https://inamikro.co.id/inamikro/" + slugTpl(state.nama));
 
 const absUrl = (u) => {
   if (!u) return "";

@@ -67,7 +67,8 @@ class StudioViewTest extends TestCase
         $this->assertSame('Sari Dewi', $config['userName']);
         $this->assertSame('Warung Mbak Sari', $config['businessName']);
         $this->assertSame('warung-mbak-sari', $config['siteSlug']);
-        $this->assertSame(url('/warung-mbak-sari'), $config['publicSiteUrl']);
+        $this->assertSame(url('/inamikro/warung-mbak-sari'), $config['publicSiteUrl']);
+        $this->assertSame(rtrim(url('/inamikro'), '/'), $config['publicSiteBaseUrl']);
         $this->assertSame(rtrim(url('/'), '/'), $config['publicBaseUrl']);
         $this->assertSame(SaveSiteRequest::ALLOWED_TEMPLATES, $config['activeTemplates']);
         $this->assertSame([

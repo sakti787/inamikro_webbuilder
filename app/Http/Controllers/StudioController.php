@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\AppSetting;
 use App\Models\Site;
 use App\Models\TemplateSetting;
+use App\Services\SlugService;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -19,13 +20,15 @@ class StudioController extends Controller
         /** @var Site|null $site */
         $site = $user->site()->first();
         $publicBaseUrl = rtrim(url('/'), '/');
-        $publicSiteUrl = url('/'.$user->slug);
+        $publicSiteBaseUrl = SlugService::publicBaseUrl();
+        $publicSiteUrl = SlugService::publicUrl($user->slug);
 
         $studioConfig = [
             'userName' => $user->name,
             'businessName' => $user->business_name,
             'siteSlug' => $user->slug,
             'publicBaseUrl' => $publicBaseUrl,
+            'publicSiteBaseUrl' => $publicSiteBaseUrl,
             'publicSiteUrl' => $publicSiteUrl,
             'activeTemplates' => TemplateSetting::activeTemplateIds(),
             'templates' => TemplateSetting::allWithDefaults(),
@@ -58,6 +61,7 @@ class StudioController extends Controller
             'user' => $user,
             'site' => $site,
             'publicBaseUrl' => $publicBaseUrl,
+            'publicSiteBaseUrl' => $publicSiteBaseUrl,
             'publicSiteUrl' => $publicSiteUrl,
             'studioConfig' => $studioConfig,
         ]);

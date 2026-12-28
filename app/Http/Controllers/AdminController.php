@@ -26,6 +26,7 @@ class AdminController extends Controller
                 'bootstrap' => route('api.admin.bootstrap'),
                 'logs' => route('api.admin.logs'),
                 'umkmBase' => url('/api/admin/umkm'),
+                'reportsBase' => url('/api/admin/reports'),
                 'templatesBase' => url('/api/admin/templates'),
                 'autoApprove' => route('api.admin.settings.auto-approve'),
                 'contact' => route('api.admin.settings.contact'),

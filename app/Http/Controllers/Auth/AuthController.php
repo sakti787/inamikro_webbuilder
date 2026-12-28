@@ -7,6 +7,7 @@ use App\Http\Requests\Auth\LoginRequest;
 use App\Http\Requests\Auth\RegisterRequest;
 use App\Models\User;
 use App\Services\SlugService;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -88,16 +89,28 @@ class AuthController extends Controller
     public function register(RegisterRequest $request): RedirectResponse
     {
         $validated = $request->validated();
-        $slug = SlugService::generateUniqueSlug($validated['business_name']);
+        $user = null;
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'business_name' => $validated['business_name'],
-            'slug' => $slug,
-            'role' => 'umkm',
-            'email' => $validated['email'],
-            'password' => $validated['password'],
-        ]);
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $slug = SlugService::generateUniqueSlug($validated['business_name']);
+
+            try {
+                $user = User::create([
+                    'name' => $validated['name'],
+                    'business_name' => $validated['business_name'],
+                    'slug' => $slug,
+                    'role' => 'umkm',
+                    'email' => $validated['email'],
+                    'password' => $validated['password'],
+                ]);
+                break;
+            } catch (UniqueConstraintViolationException $exception) {
+                $emailTaken = User::query()->where('email', $validated['email'])->exists();
+                if ($emailTaken || $attempt === 4) {
+                    throw $exception;
+                }
+            }
+        }
 
         Auth::login($user);
         $request->session()->regenerate();

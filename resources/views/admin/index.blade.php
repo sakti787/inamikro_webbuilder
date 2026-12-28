@@ -96,6 +96,13 @@
             <span class="side-txt">Antrian Tayang</span>
             <b class="nav-count" id="navQueue">0</b>
           </button>
+          <button class="side-link side-sublink" data-view="laporan" type="button">
+            <span class="side-ico" aria-hidden="true">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+            </span>
+            <span class="side-txt">Laporan Publik</span>
+            <b class="nav-count" id="navReports">0</b>
+          </button>
         </div>
       </div>
 
@@ -219,6 +226,7 @@
         </div>
         <p class="lead" id="detailMeta"></p>
         <div class="detail-suspend-banner" id="detailSuspendedBanner" hidden></div>
+        <div class="detail-report-banner" id="detailReportBanner" hidden></div>
       </div>
       <div class="detail-grid">
         <div>
@@ -242,8 +250,8 @@
           <div class="panel">
             <div class="panel-head"><b>Keamanan &amp; penindakan</b><span class="muted">Antisipasi penyalahgunaan</span></div>
             <div class="security-actions">
-              <button class="btn btn-danger btn-sm wide" id="btnTakedown" type="button">Turunkan situs (Takedown)</button>
-              <button class="btn btn-outline btn-sm wide" id="btnSuspendUser" type="button">Bekukan akun UMKM</button>
+              <button class="btn btn-danger btn-sm wide" id="btnTakedown" type="button">Takedown</button>
+              <button class="btn btn-outline btn-sm wide" id="btnSuspendUser" type="button">Bekukan Akun</button>
             </div>
           </div>
           <div class="panel">
@@ -268,6 +276,27 @@
         </label>
       </div>
       <div class="queue-list" id="queueList"></div>
+    </section>
+
+    <!-- LAPORAN PUBLIK -->
+    <section class="view" id="view-laporan" hidden>
+      <div class="stage-head">
+        <div>
+          <span class="eyebrow">Moderasi Publik</span>
+          <h1>Laporan Publik</h1>
+          <p class="lead">Tinjau setiap laporan kejanggalan dari pengunjung secara objektif sebelum memutuskan situs tetap tayang atau ditindak.</p>
+        </div>
+      </div>
+      <div class="toolbar">
+        <input class="input search" id="reportSearch" type="search" placeholder="Cari nama usaha, kategori, atau isi laporan..." aria-label="Cari laporan publik" />
+        <div class="chips" id="reportFilters">
+          <button class="chip is-active" data-report-status="open" type="button">Perlu ditinjau</button>
+          <button class="chip" data-report-status="resolved" type="button">Ditindaklanjuti</button>
+          <button class="chip" data-report-status="dismissed" type="button">Diabaikan</button>
+          <button class="chip" data-report-status="semua" type="button">Semua</button>
+        </div>
+      </div>
+      <div class="report-list" id="reportList"></div>
     </section>
 
     <!-- LOG AKTIVITAS -->

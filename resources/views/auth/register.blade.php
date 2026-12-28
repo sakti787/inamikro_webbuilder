@@ -267,7 +267,7 @@
                         placeholder="Contoh: Warung Mbak Sari"
                         required
                     >
-                    <p class="hint">Nama usaha digunakan untuk membuat alamat situs permanen Anda.</p>
+                    <p class="hint">Alamat situs (/inamikro/...) dibuat otomatis dan unik oleh sistem berdasarkan nama usaha Anda.</p>
                     @error('business_name')
                         <p class="field-error">{{ $message }}</p>
                     @enderror

@@ -68,7 +68,7 @@ class AuthTest extends TestCase
         $this->assertNotNull($user);
         $this->assertSame('Sari Dewi', $user->name);
         $this->assertSame('Warung Mbak Sari', $user->business_name);
-        $this->assertSame('warung-mbak-sari', $user->slug);
+        $this->assertMatchesRegularExpression('/^warung-mbak-sari-[a-z0-9]{4}$/', $user->slug);
         $this->assertSame('umkm', $user->role);
 
         $this->post(route('logout'));
@@ -88,8 +88,30 @@ class AuthTest extends TestCase
         $reservedUser = User::where('email', 'budi@example.com')->first();
 
         $this->assertNotNull($reservedUser);
-        $this->assertSame('login-2', $reservedUser->slug);
+        $this->assertNotSame('login', $reservedUser->slug);
+        $this->assertMatchesRegularExpression('/^login-[a-z0-9]{4}$/', $reservedUser->slug);
         $this->assertSame('umkm', $reservedUser->role);
+
+        $this->post(route('logout'));
+        $this->assertGuest();
+
+        $duplicateBusinessResponse = $this->post(route('register'), [
+            'name' => 'Sari Kedua',
+            'business_name' => 'Warung Mbak Sari',
+            'email' => 'sari2@example.com',
+            'password' => 'rahasia123',
+            'password_confirmation' => 'rahasia123',
+        ]);
+
+        $duplicateBusinessResponse->assertRedirect(route('studio'));
+        $this->assertAuthenticated();
+
+        $duplicateBusinessUser = User::where('email', 'sari2@example.com')->first();
+
+        $this->assertNotNull($duplicateBusinessUser);
+        $this->assertMatchesRegularExpression('/^warung-mbak-sari-[a-z0-9]{4}$/', $duplicateBusinessUser->slug);
+        $this->assertNotSame($user->slug, $duplicateBusinessUser->slug);
+        $this->assertSame('umkm', $duplicateBusinessUser->role);
     }
 
     public function test_register_validates_required_fields_and_unique_email_in_indonesian(): void

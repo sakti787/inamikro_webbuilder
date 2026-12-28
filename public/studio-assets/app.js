@@ -1483,8 +1483,11 @@ function renderMySites() {
   const revisionBanner = site.revision_note
     ? `<div class="revision-notice revision-notice-card"><b>Perlu revisi dari admin:</b><span>${esc(site.revision_note)}</span></div>`
     : "";
-  const publicUrl = CFG.publicSiteUrl || ((CFG.publicBaseUrl || window.location.origin || "https://inamikro.co.id").replace(/\/$/, "") + "/" + slug);
-  const baseDisplay = String(CFG.publicBaseUrl || window.location.origin || "https://inamikro.co.id").replace(/^https?:\/\//, "").replace(/\/$/, "");
+  const siteBase = String(
+    CFG.publicSiteBaseUrl || ((CFG.publicBaseUrl || window.location.origin || "https://inamikro.co.id").replace(/\/$/, "") + "/inamikro")
+  ).replace(/\/$/, "");
+  const publicUrl = CFG.publicSiteUrl || (siteBase + "/" + slug);
+  const baseDisplay = siteBase.replace(/^https?:\/\//, "");
 
   $("#siteList").innerHTML = `<article class="site-card" data-id="${esc(t.id)}">
     <div class="site-thumb" style="background:linear-gradient(145deg,${esc(site.brand_color || t.brand || "#dc2626")},#0f172a)"><span>${esc(initial)}</span></div>

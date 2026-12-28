@@ -9,6 +9,7 @@
     bootstrap: "/api/admin/bootstrap",
     logs: "/api/admin/logs",
     umkmBase: "/api/admin/umkm",
+    reportsBase: "/api/admin/reports",
     templatesBase: "/api/admin/templates",
     autoApprove: "/api/admin/settings/auto-approve",
     contact: "/api/admin/settings/contact",
@@ -78,6 +79,7 @@
       admin_whatsapp: "",
     },
     logs: [],
+    reports: [],
   };
 
   let currentView = "dashboard";
@@ -126,6 +128,7 @@
       admin_whatsapp: String(s.admin_whatsapp || ""),
     };
     DB.logs = Array.isArray(payload.logs) ? payload.logs : [];
+    DB.reports = Array.isArray(payload.reports) ? payload.reports : [];
     logPageData = null;
   }
 
@@ -300,8 +303,15 @@
 
     const infoRows = [
       ["Status", badge(u.status)],
-      ...(u.status_key === "published" && safePublicUrl
-        ? [["Alamat situs", `<a class="info-link" href="${h(safePublicUrl)}" target="_blank" rel="noopener">${h(safePublicUrl)} ↗</a>`]]
+      ...(safePublicUrl
+        ? [
+            [
+              "Alamat situs",
+              u.status_key === "published"
+                ? `<a class="info-link" href="${h(safePublicUrl)}" target="_blank" rel="noopener">${h(safePublicUrl)} ↗</a>`
+                : `<span class="muted">${h(safePublicUrl)}</span>`,
+            ],
+          ]
         : []),
       ["WhatsApp", h(s.wa) || "—"],
       ["Alamat", h(s.alamat) || "—"],
@@ -334,16 +344,28 @@
       }
     }
 
+    const reportBanner = $("#detailReportBanner");
+    if (reportBanner) {
+      const openCnt = Number(u.open_reports_count || 0);
+      if (openCnt > 0) {
+        reportBanner.hidden = false;
+        reportBanner.innerHTML = `<span><b>Perhatian:</b> Ada ${openCnt} laporan publik yang menunggu tinjauan untuk situs ini.</span><button class="btn btn-outline btn-sm" type="button" data-view="laporan">Tinjau laporan</button>`;
+      } else {
+        reportBanner.hidden = true;
+        reportBanner.innerHTML = "";
+      }
+    }
+
     const takedownBtn = $("#btnTakedown");
     if (takedownBtn) {
       const canTakedown = !noSite && u.status_key !== "suspended";
       takedownBtn.disabled = !canTakedown;
-      takedownBtn.textContent = u.status_key === "suspended" ? "Situs sudah diturunkan" : "Turunkan situs (Takedown)";
+      takedownBtn.textContent = u.status_key === "suspended" ? "Sudah di-Takedown" : "Takedown";
     }
 
     const suspendBtn = $("#btnSuspendUser");
     if (suspendBtn) {
-      suspendBtn.textContent = u.is_suspended ? "Aktifkan kembali akun UMKM" : "Bekukan akun UMKM";
+      suspendBtn.textContent = u.is_suspended ? "Aktifkan Kembali Akun" : "Bekukan Akun";
       suspendBtn.className = u.is_suspended ? "btn btn-outline btn-sm wide" : "btn btn-danger btn-sm wide";
     }
 
@@ -395,6 +417,133 @@
         </div>
       </div>`;
     }).join("") : `<div class="q-empty"><b>Antrian kosong 🎉</b>Semua situs sudah diperiksa.</div>`;
+  }
+
+  /* ---------------- render: laporan publik ---------------- */
+  let reportSearch = "";
+  let reportStatus = "open";
+
+  function openReportsCount() {
+    return (DB.reports || []).filter((r) => r.status === "open").length;
+  }
+
+  function renderReports() {
+    const container = $("#reportList");
+    if (!container) return;
+
+    const q = reportSearch.trim().toLowerCase();
+    const list = (DB.reports || []).filter((r) => {
+      const statusOk = reportStatus === "semua" || r.status === reportStatus;
+      if (!statusOk) return false;
+      if (!q) return true;
+      const hay = [r.business_name, r.owner_email, r.slug, r.reason_label, r.description, r.reporter_contact, r.admin_note]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    });
+
+    if (!list.length) {
+      const emptyMsg = reportStatus === "open"
+        ? "<b>Tidak ada laporan yang menunggu tinjauan</b>Semua laporan publik sudah diperiksa."
+        : "<b>Tidak ada laporan yang cocok</b>Coba ganti kata kunci atau filter status.";
+      container.innerHTML = `<div class="q-empty">${emptyMsg}</div>`;
+      return;
+    }
+
+    const sevClass = (cat) => (cat === "judi_ilegal" || cat === "penipuan" ? "is-high" : cat === "lainnya" ? "is-neutral" : "is-med");
+    const statusCls = (st) => (st === "open" ? "wait" : st === "resolved" ? "live" : "draft");
+
+    container.innerHTML = list.map((r) => {
+      const safeUrl = typeof r.public_url === "string" && /^https?:\/\//i.test(r.public_url) ? r.public_url : "";
+      const isOpen = r.status === "open";
+      return `<article class="report-card ${isOpen ? "is-open" : ""}" data-report-id="${h(r.id)}">
+        <div class="report-head">
+          <div class="report-title">
+            <span class="report-cat ${sevClass(r.reason_category)}">${h(r.reason_label)}</span>
+            <span class="badge ${statusCls(r.status)}">${h(r.status_label)}</span>
+            <span class="report-time">${h(r.t || "")}</span>
+          </div>
+          <div class="report-site">
+            <b>${h(r.business_name)}</b>
+            <span>${badge(r.site_status)}${r.is_user_suspended ? ` <span class="tag-suspended">Akun dibekukan</span>` : ""}</span>
+          </div>
+          <div class="report-meta">
+            ${r.owner_email ? `<span>Pemilik: ${h(r.owner_email)}</span>` : ""}
+            ${safeUrl ? `<a class="info-link" href="${h(safeUrl)}" target="_blank" rel="noopener">${h(safeUrl)} ↗</a>` : ""}
+            ${r.reporter_contact ? `<span>Kontak pelapor: <b>${h(r.reporter_contact)}</b></span>` : ""}
+          </div>
+        </div>
+
+        <blockquote class="report-desc">${h(r.description)}</blockquote>
+
+        ${isOpen ? `
+          <div class="report-decision">
+            <div class="report-inspect-row">
+              ${r.user_id ? `<button class="btn-nav btn-nav-subtle" type="button" data-detail="${h(r.user_id)}">Periksa detail &amp; pratinjau situs</button>` : ""}
+              <span class="muted" style="font-size:12px">Periksa isi situs terlebih dahulu sebelum mengambil keputusan.</span>
+            </div>
+            <textarea class="input report-note-input" rows="2" data-report-note="${h(r.id)}" placeholder="Catatan pertimbangan admin (wajib diisi jika menurunkan situs atau membekukan akun)..."></textarea>
+            <div class="report-actions">
+              <button class="btn btn-outline btn-sm" type="button" data-report-id="${h(r.id)}" data-report-act="dismiss">Abaikan (Situs aman)</button>
+              <button class="btn btn-ghost btn-sm" type="button" data-report-id="${h(r.id)}" data-report-act="resolve_only">Tandai selesai</button>
+              <button class="btn btn-danger btn-sm" type="button" data-report-id="${h(r.id)}" data-report-act="takedown">Takedown</button>
+              <button class="btn btn-danger btn-sm" type="button" data-report-id="${h(r.id)}" data-report-act="suspend_user">Bekukan Akun</button>
+            </div>
+          </div>
+        ` : `
+          <div class="report-resolution">
+            <div class="report-res-head">
+              <b>Keputusan admin${r.reviewer_name ? ` (${h(r.reviewer_name)})` : ""}</b>
+              <span>${h(r.reviewed_t || "")}</span>
+            </div>
+            <p>${h(r.admin_note || "Tidak ada catatan tambahan.")}</p>
+            ${r.user_id ? `<button class="btn-nav btn-nav-subtle" type="button" data-detail="${h(r.user_id)}" style="margin-top:8px">Lihat detail UMKM</button>` : ""}
+          </div>
+        `}
+      </article>`;
+    }).join("");
+  }
+
+  async function handleResolveReport(reportId, action, triggerBtn) {
+    const noteInput = document.querySelector(`[data-report-note="${CSS.escape(String(reportId))}"]`);
+    const note = noteInput ? noteInput.value.trim() : "";
+
+    if ((action === "takedown" || action === "suspend_user") && !note) {
+      toast("Tuliskan alasan tindakan pada kolom catatan terlebih dahulu.");
+      noteInput?.focus();
+      return;
+    }
+
+    const card = triggerBtn?.closest(".report-card");
+    const buttons = card ? $$("button[data-report-act]", card) : (triggerBtn ? [triggerBtn] : []);
+    buttons.forEach((b) => { b.disabled = true; });
+
+    try {
+      const res = await apiFetch(`${ROUTES.reportsBase}/${encodeURIComponent(reportId)}/resolve`, {
+        method: "POST",
+        body: JSON.stringify({ action, admin_note: note }),
+      });
+      if (Array.isArray(res?.reports)) {
+        DB.reports = res.reports;
+      }
+      if (res?.umkm) {
+        upsertUmkm(res.umkm);
+      }
+      applyMutationLogs(res?.logs);
+      render();
+      const msgMap = {
+        dismiss: "Laporan diabaikan — situs dinilai aman dan tetap tayang.",
+        resolve_only: "Laporan ditandai selesai ditinjau.",
+        takedown: "Situs berhasil diturunkan (Takedown) dan laporan diselesaikan.",
+        suspend_user: "Situs diturunkan, akun UMKM dibekukan, dan laporan diselesaikan.",
+      };
+      toast(msgMap[action] || "Laporan diperbarui.");
+    } catch (err) {
+      toast(err.message || "Gagal memproses laporan.");
+    } finally {
+      buttons.forEach((b) => { b.disabled = false; });
+    }
   }
 
   /* ---------------- render: template ---------------- */
@@ -962,12 +1111,15 @@
   /* ---------------- render all ---------------- */
   function render() {
     $("#navQueue").textContent = count("Menunggu");
+    const navReports = $("#navReports");
+    if (navReports) navReports.textContent = openReportsCount();
     renderDashboard();
     renderUmkm();
     if (currentView === "detail" && detailId != null) {
       renderDetail();
     }
     renderQueue();
+    renderReports();
     if (currentView === "template") {
       renderTplAdmin();
     }
@@ -1113,6 +1265,8 @@
     if (a) { approve(a.dataset.approve, a); return; }
     const r = e.target.closest("[data-revise]");
     if (r) { openReason(r.dataset.revise); return; }
+    const rep = e.target.closest("[data-report-act]");
+    if (rep) { handleResolveReport(rep.dataset.reportId, rep.dataset.reportAct, rep); return; }
     const pg = e.target.closest("[data-log-page]");
     if (pg && !pg.disabled) {
       loadLogsPage(Number(pg.dataset.logPage) || 1);
@@ -1184,6 +1338,16 @@
     umkmStatus = c.dataset.status;
     $$("#umkmFilters .chip").forEach((x) => x.classList.toggle("is-active", x === c));
     renderUmkm();
+  });
+
+  /* filter laporan publik */
+  $("#reportSearch")?.addEventListener("input", (e) => { reportSearch = e.target.value; renderReports(); });
+  $("#reportFilters")?.addEventListener("click", (e) => {
+    const c = e.target.closest("[data-report-status]");
+    if (!c) return;
+    reportStatus = c.dataset.reportStatus;
+    $$("#reportFilters .chip").forEach((x) => x.classList.toggle("is-active", x === c));
+    renderReports();
   });
 
   /* toggle template */

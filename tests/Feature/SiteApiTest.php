@@ -90,7 +90,7 @@ class SiteApiTest extends TestCase
             'site' => null,
             'slug' => 'warung-mbak-sari',
         ]);
-        $this->assertStringEndsWith('/warung-mbak-sari', $emptyResponse->json('public_url'));
+        $this->assertStringEndsWith('/inamikro/warung-mbak-sari', $emptyResponse->json('public_url'));
 
         $site = Site::factory()->for($user)->create([
             'slug' => $user->slug,
@@ -334,7 +334,7 @@ HTML;
         $response->assertOk();
         $response->assertJsonPath('site.status', 'published');
         $response->assertJsonPath('site.slug', 'dapur-bu-sari');
-        $this->assertStringEndsWith('/dapur-bu-sari', $response->json('public_url'));
+        $this->assertStringEndsWith('/inamikro/dapur-bu-sari', $response->json('public_url'));
 
         $site = $user->fresh()->site;
 
@@ -505,7 +505,7 @@ HTML;
             'kind' => 'general',
         ]);
 
-        $this->get('/warung-menunggu')->assertNotFound();
+        $this->get('/inamikro/warung-menunggu')->assertNotFound();
     }
 
     public function test_publish_immediately_publishes_when_auto_approve_is_enabled(): void
@@ -554,7 +554,7 @@ HTML;
             'kind' => 'auto',
         ]);
 
-        $this->get('/warung-otomatis')
+        $this->get('/inamikro/warung-otomatis')
             ->assertOk()
             ->assertSee('Warung Otomatis');
     }
@@ -599,7 +599,7 @@ HTML;
         $this->assertSame(0, SiteHistory::count());
         $this->assertSame(0, AdminLog::count());
 
-        $this->get('/warung-sudah-tayang')
+        $this->get('/inamikro/warung-sudah-tayang')
             ->assertOk()
             ->assertSee('Versi Baru Tayang');
     }
@@ -650,7 +650,7 @@ HTML;
         $this->assertStringContainsString('Toko Antrean Diperbarui', (string) $freshSite->rendered_html);
         $this->assertStringNotContainsString('alert(9)', (string) $freshSite->rendered_html);
 
-        $this->get('/toko-antrean')->assertNotFound();
+        $this->get('/inamikro/toko-antrean')->assertNotFound();
     }
 
     public function test_disabled_template_blocks_new_selection_but_allows_existing_site_edits(): void
@@ -1003,7 +1003,7 @@ HTML;
         $pivotRes->assertJsonPath('site.status', 'pending');
         $pivotRes->assertJsonPath('remoderation_triggered', true);
         $this->assertSame('pending', $site->fresh()?->status);
-        $this->get('/warung-mie-ayam-bakso')->assertNotFound();
+        $this->get('/inamikro/warung-mie-ayam-bakso')->assertNotFound();
         $this->assertDatabaseHas('admin_logs', [
             'actor_id' => $user->id,
             'title' => 'Perubahan situs perlu ditinjau ulang',

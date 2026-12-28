@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Api\ResolveSiteReportRequest;
 use App\Http\Requests\Api\ReviseSiteRequest;
 use App\Http\Requests\Api\SaveAdminContactRequest;
 use App\Http\Requests\Api\SaveAdminNoteRequest;
@@ -14,8 +15,10 @@ use App\Models\AdminLog;
 use App\Models\AppSetting;
 use App\Models\Site;
 use App\Models\SiteHistory;
+use App\Models\SiteReport;
 use App\Models\TemplateSetting;
 use App\Models\User;
+use App\Services\SlugService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -54,9 +57,13 @@ class AdminApiController extends Controller
         $umkm = User::query()
             ->where('role', 'umkm')
             ->with([
-                'site' => fn ($query) => $query->with([
-                    'histories' => fn ($historyQuery) => $historyQuery->latest('id'),
-                ]),
+                'site' => fn ($query) => $query
+                    ->withCount([
+                        'reports as open_reports_count' => fn ($reportQuery) => $reportQuery->where('status', 'open'),
+                    ])
+                    ->with([
+                        'histories' => fn ($historyQuery) => $historyQuery->latest('id'),
+                    ]),
             ])
             ->orderBy('id')
             ->get()
@@ -69,6 +76,7 @@ class AdminApiController extends Controller
             'templates' => TemplateSetting::allWithDefaults(),
             'settings' => self::settingsPayload(),
             'logs' => self::recentLogsPayload(),
+            'reports' => self::reportsPayload(),
         ];
     }
 
@@ -113,7 +121,7 @@ class AdminApiController extends Controller
             'name' => $user->name,
             'business_name' => $user->business_name,
             'slug' => $slug,
-            'public_url' => url('/'.$slug),
+            'public_url' => SlugService::publicUrl($slug),
             'status' => self::statusLabel($statusKey),
             'status_key' => $statusKey,
             'is_suspended' => $user->isSuspended(),
@@ -124,9 +132,207 @@ class AdminApiController extends Controller
             'revision_note' => $site?->revision_note,
             'rendered_html' => $site?->rendered_html,
             'completeness' => self::computeCompleteness($site),
+            'open_reports_count' => $site === null
+                ? 0
+                : (isset($site->open_reports_count)
+                    ? (int) $site->open_reports_count
+                    : $site->reports()->where('status', 'open')->count()),
             'history' => $histories,
             'state' => self::formatState($user, $site),
         ];
+    }
+
+    /**
+     * Format a SiteReport entry for the Admin Panel review queue.
+     *
+     * @return array<string, mixed>
+     */
+    public static function formatReportItem(SiteReport $report): array
+    {
+        $site = $report->relationLoaded('site') ? $report->getRelation('site') : $report->site()->with('user')->first();
+        /** @var User|null $owner */
+        $owner = $site?->relationLoaded('user') ? $site->getRelation('user') : $site?->user()->first();
+        $reviewer = $report->relationLoaded('reviewer') ? $report->getRelation('reviewer') : $report->reviewer()->first();
+
+        $slug = (string) ($site?->slug ?? $owner?->slug ?? '');
+        $siteStatusKey = $site !== null ? (string) $site->status : 'draft';
+        if (! in_array($siteStatusKey, ['published', 'pending', 'draft', 'suspended'], true)) {
+            $siteStatusKey = 'draft';
+        }
+
+        $businessName = $owner !== null
+            ? self::umkmDisplayName($owner, $site)
+            : ($slug !== '' ? $slug : 'Situs UMKM');
+
+        return [
+            'id' => $report->id,
+            'site_id' => $report->site_id,
+            'user_id' => $owner?->id,
+            'business_name' => $businessName,
+            'owner_email' => $owner?->email,
+            'slug' => $slug,
+            'public_url' => $slug !== '' ? SlugService::publicUrl($slug) : null,
+            'site_status_key' => $siteStatusKey,
+            'site_status' => self::statusLabel($siteStatusKey),
+            'is_user_suspended' => $owner?->isSuspended() ?? false,
+            'reason_category' => $report->reason_category,
+            'reason_label' => $report->categoryLabel(),
+            'description' => $report->description,
+            'reporter_contact' => $report->reporter_contact,
+            'status' => $report->status,
+            'status_label' => $report->statusLabel(),
+            'admin_note' => $report->admin_note ?? '',
+            'reviewer_name' => $reviewer?->name,
+            'reviewed_at' => $report->reviewed_at?->toIso8601String(),
+            'reviewed_t' => $report->reviewed_at?->locale('id')->diffForHumans(),
+            'at' => $report->created_at?->toIso8601String(),
+            't' => $report->created_at?->locale('id')->diffForHumans() ?? 'Baru saja',
+        ];
+    }
+
+    /**
+     * Load public site reports ordered with pending ("open") reports first, then newest first.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public static function reportsPayload(int $limit = 150): array
+    {
+        return SiteReport::query()
+            ->with(['site.user', 'reviewer:id,name'])
+            ->orderByRaw("CASE WHEN status = 'open' THEN 0 ELSE 1 END")
+            ->latest('id')
+            ->limit($limit)
+            ->get()
+            ->map(fn (SiteReport $report): array => self::formatReportItem($report))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Review and resolve a public site report with admin discretion (dismiss, mark resolved,
+     * takedown site, or takedown + suspend UMKM account).
+     */
+    public function resolveReport(ResolveSiteReportRequest $request, SiteReport $report): JsonResponse
+    {
+        $action = (string) $request->validated('action');
+        $note = trim((string) ($request->validated('admin_note') ?? ''));
+        /** @var User $admin */
+        $admin = $request->user();
+
+        $site = $report->site()->with('user')->first();
+        /** @var User|null $owner */
+        $owner = $site?->user;
+        $who = $owner !== null ? self::umkmDisplayName($owner, $site) : ($site?->slug ?? 'Situs UMKM');
+
+        DB::transaction(function () use ($report, $site, $owner, $admin, $action, $note, $who): void {
+            $now = now();
+
+            if ($action === 'dismiss') {
+                $report->update([
+                    'status' => 'dismissed',
+                    'admin_note' => $note !== '' ? $note : 'Hasil tinjauan admin: tidak ditemukan pelanggaran, situs tetap tayang.',
+                    'reviewed_by' => $admin->id,
+                    'reviewed_at' => $now,
+                ]);
+
+                AdminLog::create([
+                    'actor_id' => $admin->id,
+                    'title' => 'Laporan publik diabaikan',
+                    'description' => $note !== '' ? $note : 'Admin meninjau laporan dan menilai situs aman.',
+                    'who' => $who,
+                    'kind' => 'security',
+                ]);
+
+                return;
+            }
+
+            if ($action === 'resolve_only') {
+                $report->update([
+                    'status' => 'resolved',
+                    'admin_note' => $note !== '' ? $note : 'Laporan selesai ditinjau oleh admin pendamping.',
+                    'reviewed_by' => $admin->id,
+                    'reviewed_at' => $now,
+                ]);
+
+                AdminLog::create([
+                    'actor_id' => $admin->id,
+                    'title' => 'Laporan publik selesai ditinjau',
+                    'description' => $note !== '' ? $note : 'Admin menyelesaikan peninjauan laporan publik.',
+                    'who' => $who,
+                    'kind' => 'security',
+                ]);
+
+                return;
+            }
+
+            if ($site !== null) {
+                $site->update([
+                    'status' => 'suspended',
+                    'revision_note' => $note,
+                ]);
+
+                SiteHistory::create([
+                    'site_id' => $site->id,
+                    'actor_id' => $admin->id,
+                    'title' => $action === 'suspend_user'
+                        ? 'Situs diturunkan & akun dibekukan (Laporan publik)'
+                        : 'Situs diturunkan (Laporan publik)',
+                    'description' => $note,
+                ]);
+
+                SiteReport::query()
+                    ->where('site_id', $site->id)
+                    ->where(function ($query) use ($report): void {
+                        $query->where('status', 'open')->orWhere('id', $report->id);
+                    })
+                    ->update([
+                        'status' => 'resolved',
+                        'admin_note' => $note,
+                        'reviewed_by' => $admin->id,
+                        'reviewed_at' => $now,
+                    ]);
+            } else {
+                $report->update([
+                    'status' => 'resolved',
+                    'admin_note' => $note,
+                    'reviewed_by' => $admin->id,
+                    'reviewed_at' => $now,
+                ]);
+            }
+
+            if ($action === 'suspend_user' && $owner !== null && $owner->role === 'umkm') {
+                $owner->update([
+                    'suspended_at' => $now,
+                    'suspended_reason' => $note,
+                ]);
+            }
+
+            AdminLog::create([
+                'actor_id' => $admin->id,
+                'title' => $action === 'suspend_user'
+                    ? 'Akun dibekukan dari laporan publik'
+                    : 'Situs diturunkan dari laporan publik',
+                'description' => $note,
+                'who' => $who,
+                'kind' => 'security',
+            ]);
+        });
+
+        $freshReport = $report->fresh(['site.user', 'reviewer']);
+        $freshOwner = $owner !== null
+            ? $owner->fresh([
+                'site' => fn ($query) => $query
+                    ->withCount(['reports as open_reports_count' => fn ($q) => $q->where('status', 'open')])
+                    ->with(['histories' => fn ($h) => $h->latest('id')]),
+            ])
+            : null;
+
+        return response()->json([
+            'report' => self::formatReportItem($freshReport),
+            'reports' => self::reportsPayload(),
+            'umkm' => $freshOwner !== null ? self::formatUmkmItem($freshOwner) : null,
+            'logs' => self::recentLogsPayload(),
+        ]);
     }
 
     /**

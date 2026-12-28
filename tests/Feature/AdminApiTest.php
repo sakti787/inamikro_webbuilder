@@ -153,7 +153,7 @@ class AdminApiTest extends TestCase
         $this->assertSame('Diminta publikasi', $first['history'][0]['title']);
         $this->assertArrayHasKey('t', $first['history'][0]);
         $this->assertArrayHasKey('at', $first['history'][0]);
-        $this->assertStringEndsWith('/dapur-bu-sari', $first['public_url']);
+        $this->assertStringEndsWith('/inamikro/dapur-bu-sari', $first['public_url']);
 
         $second = $umkmById[$umkmWithoutSite->id];
         $this->assertFalse($second['has_site']);
@@ -189,7 +189,7 @@ class AdminApiTest extends TestCase
             'revision_note' => 'Revisi sebelumnya sudah beres.',
         ]);
 
-        $this->get('/dapur-bu-sari')->assertNotFound();
+        $this->get('/inamikro/dapur-bu-sari')->assertNotFound();
 
         $response = $this->actingAs($admin)->postJson("/api/admin/umkm/{$umkm->id}/approve");
 
@@ -220,7 +220,7 @@ class AdminApiTest extends TestCase
             'who' => 'Dapur Bu Sari',
         ]);
 
-        $this->get('/dapur-bu-sari')
+        $this->get('/inamikro/dapur-bu-sari')
             ->assertOk()
             ->assertSee('Dapur Bu Sari');
     }
@@ -263,7 +263,7 @@ class AdminApiTest extends TestCase
         $incompleteRes->assertUnprocessable();
         $this->assertStringContainsString('Minta revisi', (string) $incompleteRes->json('message'));
         $this->assertSame('pending', $incompleteSite->fresh()?->status);
-        $this->get('/usaha-kurang')->assertNotFound();
+        $this->get('/inamikro/usaha-kurang')->assertNotFound();
 
         $noHtmlRes = $this->actingAs($admin)
             ->postJson("/api/admin/umkm/{$umkmNoHtml->id}/approve");
@@ -340,7 +340,7 @@ class AdminApiTest extends TestCase
             'kind' => 'revise',
         ]);
 
-        $this->get('/sigap-teknik')->assertNotFound();
+        $this->get('/inamikro/sigap-teknik')->assertNotFound();
     }
 
     public function test_admin_save_note_updates_internal_admin_note_without_touching_revision_note(): void
@@ -537,8 +537,8 @@ class AdminApiTest extends TestCase
             'kind' => 'auto',
         ]);
 
-        $this->get('/warung-lengkap')->assertOk();
-        $this->get('/warung-kurang')->assertNotFound();
+        $this->get('/inamikro/warung-lengkap')->assertOk();
+        $this->get('/inamikro/warung-kurang')->assertNotFound();
 
         $disableRes = $this->actingAs($admin)->patchJson('/api/admin/settings/auto-approve', [
             'auto_approve' => false,
@@ -906,7 +906,7 @@ class AdminApiTest extends TestCase
         ]);
 
         // Public site is initially live
-        $this->get('/warung-palsu')->assertOk();
+        $this->get('/inamikro/warung-palsu')->assertOk();
 
         // 1. Admin takes down the site
         $takedownRes = $this->actingAs($admin)->postJson("/api/admin/umkm/{$umkm->id}/takedown", [
@@ -916,7 +916,7 @@ class AdminApiTest extends TestCase
         $takedownRes->assertJsonPath('umkm.status_key', 'suspended');
         $takedownRes->assertJsonPath('umkm.status', 'Ditangguhkan');
         $this->assertSame('suspended', $site->fresh()?->status);
-        $this->get('/warung-palsu')->assertNotFound();
+        $this->get('/inamikro/warung-palsu')->assertNotFound();
         $this->assertDatabaseHas('admin_logs', [
             'title' => 'Situs diturunkan (Takedown)',
             'kind' => 'security',

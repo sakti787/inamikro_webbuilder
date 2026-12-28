@@ -19,7 +19,7 @@ class PublicSiteTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_published_site_is_accessible_at_root_slug_with_csp_header(): void
+    public function test_published_site_is_accessible_at_inamikro_slug_with_csp_header(): void
     {
         $user = User::factory()->create([
             'business_name' => 'Warung Kopi Nusantara',
@@ -34,7 +34,7 @@ class PublicSiteTest extends TestCase
             'rendered_html' => $sanitizedHtml,
         ]);
 
-        $response = $this->get('/'.$site->slug);
+        $response = $this->get('/inamikro/'.$site->slug);
 
         $response->assertOk();
         $response->assertHeader('Content-Type', 'text/html; charset=UTF-8');
@@ -44,9 +44,11 @@ class PublicSiteTest extends TestCase
         $csp = (string) $response->headers->get('Content-Security-Policy');
         $this->assertStringContainsString(SiteHtmlSanitizer::cspScriptHash(), $csp);
         $this->assertSame(SiteHtmlSanitizer::cspHeader(), $csp);
+
+        $this->get('/'.$site->slug)->assertNotFound();
     }
 
-    public function test_draft_site_returns_404_at_root_slug(): void
+    public function test_draft_site_returns_404_at_inamikro_slug(): void
     {
         $user = User::factory()->create([
             'slug' => 'kedai-draft',
@@ -59,13 +61,13 @@ class PublicSiteTest extends TestCase
             'rendered_html' => '<html><body>Draft Content</body></html>',
         ]);
 
-        $this->get('/'.$draftSite->slug)
+        $this->get('/inamikro/'.$draftSite->slug)
             ->assertNotFound();
     }
 
     public function test_unknown_slug_returns_404(): void
     {
-        $this->get('/tidak-ada')
+        $this->get('/inamikro/tidak-ada')
             ->assertNotFound();
     }
 
@@ -140,7 +142,7 @@ class PublicSiteTest extends TestCase
         $this->assertNull($sariSite->revision_note);
         $this->assertStringContainsString(SiteHtmlSanitizer::CLIENT_JS, (string) $sariSite->rendered_html);
 
-        $this->get('/dapur-bu-sari')
+        $this->get('/inamikro/dapur-bu-sari')
             ->assertOk()
             ->assertSee('Dapur Bu Sari')
             ->assertSee('Paket Nasi Ayam Bakar');
@@ -159,7 +161,7 @@ class PublicSiteTest extends TestCase
         $this->assertSame('pending', $budiSite->status);
         $this->assertTrue(SaveSiteRequest::hasCompletePublishContent($budiSite->content));
 
-        $this->get('/sigap-teknik')
+        $this->get('/inamikro/sigap-teknik')
             ->assertNotFound();
 
         $this->assertSame(3, SiteHistory::count());
