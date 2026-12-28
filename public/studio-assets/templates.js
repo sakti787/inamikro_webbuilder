@@ -895,6 +895,33 @@ function extractCustomHtmlDefaults(tpl) {
   }
 }
 
+function applyHeroImageToDoc(docObj, hero, s) {
+  const nama = String(s.nama || "").trim();
+  const heroSafe = isSafeImg(s.heroImg) ? String(s.heroImg).trim() : "";
+  const artSlot =
+    hero?.querySelector(".hero-art, .hero-img, .hero-media, .photo, .cover") ||
+    docObj.querySelector(".hero-art, .hero-img, .hero-media, .cover");
+  const aboutPhoto = docObj.querySelector(".about .photo, .about-photo");
+
+  if (heroSafe) {
+    [artSlot, aboutPhoto].forEach((slot) => {
+      if (!slot) return;
+      slot.innerHTML = "";
+      const im = docObj.createElement("img");
+      im.src = heroSafe;
+      im.alt = nama || "Foto usaha";
+      im.loading = "lazy";
+      im.setAttribute("data-zoom", "");
+      im.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;position:relative;z-index:1";
+      slot.appendChild(im);
+    });
+  } else if (nama) {
+    docObj.querySelectorAll(".hero-initial").forEach((el) => {
+      el.textContent = nama.charAt(0).toUpperCase();
+    });
+  }
+}
+
 function applyStateToStaticHtml(html, s, usedTokens) {
   if (typeof DOMParser === "undefined") return html;
   try {
@@ -1002,18 +1029,8 @@ function applyStateToStaticHtml(html, s, usedTokens) {
     }
 
     /* 6. Foto utama usaha */
-    if (!usedTokens.has("hero_html") && !usedTokens.has("hero_img") && heroSafe) {
-      const artSlot = hero?.querySelector(".hero-art, .hero-img, .hero-media, .photo, .cover");
-      if (artSlot) {
-        artSlot.innerHTML = "";
-        const im = docObj.createElement("img");
-        im.src = heroSafe;
-        im.alt = nama || "Foto usaha";
-        im.loading = "lazy";
-        im.setAttribute("data-zoom", "");
-        im.style.cssText = "width:100%;height:100%;object-fit:cover;display:block;position:relative;z-index:1";
-        artSlot.appendChild(im);
-      }
+    if (!usedTokens.has("hero_html") && !usedTokens.has("hero_img")) {
+      applyHeroImageToDoc(docObj, hero, s);
     }
 
     /* 7. Produk / Menu / Layanan */
@@ -1064,6 +1081,9 @@ function applyStateToStaticHtml(html, s, usedTokens) {
             }
           } else if (iconSlot && iconSlot.classList.contains("menu-icon") && origIcons.length) {
             iconSlot.textContent = origIcons[idx % origIcons.length];
+          } else if (iconSlot) {
+            const mono = iconSlot.querySelector(".pthumb-monogram");
+            if (mono) mono.textContent = String(p.nama || "?").trim().charAt(0).toUpperCase();
           }
 
           if (card.tagName === "A" && wa) {
@@ -1298,6 +1318,16 @@ ${html}
   /* Automatically bind static HTML elements (brand, h1, description, hero image, product cards, contact info, brand color) for templates without explicit {{...}} placeholders */
   if (usedTokens.size < 4) {
     html = applyStateToStaticHtml(html, s, usedTokens);
+  } else if (!usedTokens.has("hero_html") && !usedTokens.has("hero_img") && typeof DOMParser !== "undefined") {
+    try {
+      const parser = new DOMParser();
+      const docObj = parser.parseFromString(html, "text/html");
+      const hero = docObj.querySelector(".hero, section.hero, [class*='hero']") || docObj.querySelector("main section") || docObj.body;
+      applyHeroImageToDoc(docObj, hero, s);
+      html = "<!doctype html>\n" + docObj.documentElement.outerHTML;
+    } catch {
+      /* ignore */
+    }
   }
 
   html = ensurePermanentFooter(html, s);
