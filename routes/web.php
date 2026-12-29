@@ -28,9 +28,9 @@ Route::get('/', function (): RedirectResponse {
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login']);
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register']);
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
 });
 
 Route::middleware('auth')->group(function (): void {
@@ -68,7 +68,9 @@ Route::prefix('api')->middleware(['auth', 'role:umkm'])->group(function (): void
     Route::put('/site', [SiteApiController::class, 'upsert'])->name('api.site.upsert');
     Route::post('/site/publish', [SiteApiController::class, 'publish'])->name('api.site.publish');
     Route::delete('/site', [SiteApiController::class, 'destroy'])->name('api.site.destroy');
-    Route::post('/media', [MediaApiController::class, 'store'])->name('api.media.store');
+    Route::post('/media', [MediaApiController::class, 'store'])
+        ->middleware('throttle:30,1')
+        ->name('api.media.store');
     Route::delete('/media', [MediaApiController::class, 'destroy'])->name('api.media.destroy');
 });
 

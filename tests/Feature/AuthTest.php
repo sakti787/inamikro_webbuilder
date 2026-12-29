@@ -201,4 +201,26 @@ class AuthTest extends TestCase
         $response->assertDontSee('role="alert"', false);
         $this->assertSame(1, substr_count((string) $response->getContent(), 'Email atau kata sandi salah.'));
     }
+
+    public function test_login_endpoint_is_rate_limited_after_repeated_failed_attempts(): void
+    {
+        User::factory()->create([
+            'email' => 'throttle-test@example.com',
+            'password' => Hash::make('rahasia123'),
+        ]);
+
+        for ($attempt = 1; $attempt <= 10; $attempt++) {
+            $this->from(route('login'))
+                ->post('/login', [
+                    'email' => 'throttle-test@example.com',
+                    'password' => 'salah-terus',
+                ])
+                ->assertRedirect(route('login'));
+        }
+
+        $this->post('/login', [
+            'email' => 'throttle-test@example.com',
+            'password' => 'salah-terus',
+        ])->assertTooManyRequests();
+    }
 }
