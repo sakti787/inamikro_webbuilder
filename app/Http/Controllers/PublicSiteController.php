@@ -22,7 +22,10 @@ class PublicSiteController extends Controller
 
         return response($html, 200)
             ->header('Content-Type', 'text/html; charset=UTF-8')
-            ->header('Content-Security-Policy', SiteHtmlSanitizer::cspHeader());
+            ->header('Content-Security-Policy', SiteHtmlSanitizer::cspHeader())
+            ->header('X-Content-Type-Options', 'nosniff')
+            ->header('Referrer-Policy', 'strict-origin-when-cross-origin')
+            ->header('X-Frame-Options', 'SAMEORIGIN');
     }
 
     /**

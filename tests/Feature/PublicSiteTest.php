@@ -44,6 +44,9 @@ class PublicSiteTest extends TestCase
         $csp = (string) $response->headers->get('Content-Security-Policy');
         $this->assertStringContainsString(SiteHtmlSanitizer::cspScriptHash(), $csp);
         $this->assertSame(SiteHtmlSanitizer::cspHeader(), $csp);
+        $response->assertHeader('X-Content-Type-Options', 'nosniff');
+        $response->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+        $response->assertHeader('X-Frame-Options', 'SAMEORIGIN');
 
         $this->get('/'.$site->slug)->assertNotFound();
     }
