@@ -87,7 +87,12 @@ class AdminApiTest extends TestCase
             'slug' => $umkmWithSite->slug,
             'status' => 'pending',
             'brand_color' => '#dc2626',
-            'content' => $this->completeContent(),
+            'content' => $this->completeContent([
+                'tiktok' => 'dapurbusari.tt',
+                'fb' => 'dapurbusari.fb',
+                'shopee' => 'dapurbusari_shop',
+                'tokopedia' => 'dapurbusari-id',
+            ]),
             'rendered_html' => '<!doctype html><html><body><h1>Dapur Bu Sari</h1></body></html>',
             'admin_note' => 'Sudah dicek awal.',
             'revision_note' => 'Periksa ulang jam buka.',
@@ -154,6 +159,10 @@ class AdminApiTest extends TestCase
         $this->assertArrayHasKey('t', $first['history'][0]);
         $this->assertArrayHasKey('at', $first['history'][0]);
         $this->assertStringEndsWith('/inamikro/dapur-bu-sari', $first['public_url']);
+        $this->assertSame('dapurbusari.tt', $first['state']['tiktok']);
+        $this->assertSame('dapurbusari.fb', $first['state']['fb']);
+        $this->assertSame('dapurbusari_shop', $first['state']['shopee']);
+        $this->assertSame('dapurbusari-id', $first['state']['tokopedia']);
 
         $second = $umkmById[$umkmWithoutSite->id];
         $this->assertFalse($second['has_site']);
@@ -183,7 +192,12 @@ class AdminApiTest extends TestCase
             'template_id' => 'warung',
             'slug' => $umkm->slug,
             'status' => 'pending',
-            'content' => $this->completeContent(),
+            'content' => $this->completeContent([
+                'tiktok' => 'dapurbusari.tt',
+                'fb' => 'dapurbusari.fb',
+                'shopee' => 'dapurbusari_shop',
+                'tokopedia' => 'dapurbusari-id',
+            ]),
             'rendered_html' => '<!doctype html><html><body><h1>Dapur Bu Sari</h1></body></html>',
             'admin_note' => 'Catatan internal tetap aman.',
             'revision_note' => 'Revisi sebelumnya sudah beres.',
@@ -245,7 +259,12 @@ class AdminApiTest extends TestCase
             'template_id' => 'warung',
             'slug' => $umkmNoHtml->slug,
             'status' => 'pending',
-            'content' => $this->completeContent(),
+            'content' => $this->completeContent([
+                'tiktok' => 'dapurbusari.tt',
+                'fb' => 'dapurbusari.fb',
+                'shopee' => 'dapurbusari_shop',
+                'tokopedia' => 'dapurbusari-id',
+            ]),
             'rendered_html' => '   ',
         ]);
 

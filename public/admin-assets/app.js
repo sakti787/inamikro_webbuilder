@@ -309,6 +309,46 @@
       }
     }
 
+    const socialMeta = [
+      { key: "ig", label: "Instagram", prefix: "https://instagram.com/", hosts: ["instagram.com", "www.instagram.com", "m.instagram.com"], at: true },
+      { key: "tiktok", label: "TikTok", prefix: "https://tiktok.com/@", hosts: ["tiktok.com", "www.tiktok.com", "m.tiktok.com", "vm.tiktok.com", "vt.tiktok.com"], at: true },
+      { key: "fb", label: "Facebook", prefix: "https://facebook.com/", hosts: ["facebook.com", "www.facebook.com", "m.facebook.com", "web.facebook.com", "fb.com", "www.fb.com"], at: false },
+      { key: "shopee", label: "Shopee", prefix: "https://shopee.co.id/", hosts: ["shopee.co.id", "www.shopee.co.id", "shope.ee", "s.shopee.co.id"], at: false },
+      { key: "tokopedia", label: "Tokopedia", prefix: "https://tokopedia.com/", hosts: ["tokopedia.com", "www.tokopedia.com", "m.tokopedia.com", "tokopedia.link"], at: false },
+    ];
+    const socialRows = socialMeta
+      .map((m) => {
+        const raw = String(s[m.key] || "").trim();
+        if (!raw) return null;
+        let href = "";
+        let display = raw;
+        const looksUrl = raw.includes("://") || raw.includes("/") || /^www\./i.test(raw);
+        if (looksUrl) {
+          try {
+            const parsed = new URL(raw.includes("://") ? raw : "https://" + raw);
+            if (["http:", "https:"].includes(parsed.protocol) && m.hosts.includes(parsed.hostname.toLowerCase())) {
+              href = parsed.toString();
+              display = parsed.hostname + parsed.pathname;
+            }
+          } catch {
+            href = "";
+          }
+        } else {
+          const clean = raw.replace(/^@+/, "");
+          if (/^[a-zA-Z0-9._-]+$/.test(clean)) {
+            href = m.prefix + encodeURIComponent(clean);
+            display = m.at ? "@" + clean : clean;
+          }
+        }
+        return [
+          m.label,
+          href
+            ? `<a class="info-link" href="${h(href)}" target="_blank" rel="noopener">${h(display)} ↗</a>`
+            : h(raw),
+        ];
+      })
+      .filter(Boolean);
+
     const infoRows = [
       ["Status", badge(u.status)],
       ...(safePublicUrl
@@ -324,7 +364,7 @@
       ["WhatsApp", h(s.wa) || "—"],
       ["Alamat", h(s.alamat) || "—"],
       ["Jam buka", h(s.jam) || "Belum diisi"],
-      ["Instagram", s.ig ? "@" + h(String(s.ig).replace("@", "")) : "—"],
+      ...(socialRows.length ? socialRows : [["Media sosial", "—"]]),
       ["Kelengkapan", complete(u) + "/4"],
       ["Diubah", h(u.changed)],
       ...(u.revision_note ? [["Catatan revisi", h(u.revision_note)]] : []),
