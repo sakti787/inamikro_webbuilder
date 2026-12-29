@@ -147,4 +147,23 @@ class MediaUploadTest extends TestCase
         $response->assertJsonPath('message', 'Akses ditolak.');
         Storage::disk('public')->assertExists("sites/{$otherUser->id}/secret.jpg");
     }
+
+    public function test_upload_enforces_per_umkm_file_count_quota(): void
+    {
+        Storage::fake('public');
+
+        $user = User::factory()->create(['slug' => 'warung-kuota']);
+
+        for ($i = 0; $i < 50; $i++) {
+            Storage::disk('public')->put("sites/{$user->id}/existing-{$i}.jpg", 'img');
+        }
+
+        $response = $this->actingAs($user)->postJson('/api/media', [
+            'image' => $this->fakeImage('kelebihan.jpg'),
+        ]);
+
+        $response->assertUnprocessable();
+        $response->assertJsonValidationErrors('image');
+        $this->assertStringContainsString('50 file', (string) $response->json('errors.image.0'));
+    }
 }
