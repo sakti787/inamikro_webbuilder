@@ -154,10 +154,6 @@
         </div>
       </div>
     </nav>
-    <div class="rail-foot">
-      <b>Prinsip pendamping</b>
-      <p>Periksa kelengkapan 4 syarat wajib, beri catatan revisi bila perlu, dan setujui agar situs tayang publik.</p>
-    </div>
   </aside>
 
   <main class="stage">
@@ -188,7 +184,6 @@
         </div>
         <div id="dashboardLogs"></div>
       </div>
-      <div class="tip-card"><b>Prinsip pendamping</b><p>Admin memberi catatan dan menyetujui tayang. Konten tetap diisi UMKM sendiri, supaya jejak perubahannya jelas.</p></div>
     </section>
 
     <!-- DAFTAR UMKM -->
@@ -197,7 +192,7 @@
         <div><span class="eyebrow">Direktori UMKM</span><h1>Daftar UMKM</h1><p class="lead">Satu akun, satu landing page. Cari nama usaha atau saring berdasarkan status.</p></div>
       </div>
       <div class="toolbar">
-        <input class="input search" id="umkmSearch" type="search" placeholder="Cari nama usaha atau email..." aria-label="Cari UMKM" />
+        <input class="input search" id="umkmSearch" type="search" placeholder="Cari nama usaha, email, atau slug..." aria-label="Cari UMKM" />
         <div class="chips" id="umkmFilters">
           <button class="chip is-active" data-status="semua" type="button">Semua</button>
           <button class="chip" data-status="Menunggu" type="button">Menunggu</button>
@@ -206,7 +201,7 @@
           <button class="chip" data-status="Ditangguhkan" type="button">Ditangguhkan</button>
         </div>
       </div>
-      <div class="panel table-wrap"><table class="table"><thead><tr><th>Usaha</th><th>Status</th><th>Kelengkapan</th><th>Template</th><th>Diubah</th><th></th></tr></thead><tbody id="umkmRows"></tbody></table></div>
+      <div class="panel table-wrap"><table class="table"><thead><tr><th>Usaha</th><th>Slug</th><th>Status</th><th>Kelengkapan</th><th>Template</th><th>Diubah</th><th></th></tr></thead><tbody id="umkmRows"></tbody></table></div>
     </section>
 
     <!-- DETAIL UMKM -->

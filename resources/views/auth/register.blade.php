@@ -226,7 +226,6 @@
         <a class="brand" href="{{ route('login') }}">
             <img src="{{ asset('images/logo.png') }}" alt="INAmikro" class="brand-logo" />
         </a>
-        <span class="pill">Gratis untuk anggota INAmikro</span>
     </header>
 
     <main class="auth-shell">

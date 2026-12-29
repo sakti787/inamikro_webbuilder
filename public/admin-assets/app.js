@@ -257,22 +257,30 @@
     const q = umkmSearch.toLowerCase();
     const rows = DB.umkm.filter((u) => {
       const st = umkmStatus === "semua" || u.status === umkmStatus;
-      const tx = !q || (displayName(u) + " " + (u.email || "")).toLowerCase().indexOf(q) >= 0;
+      const tx = !q || (displayName(u) + " " + (u.email || "") + " " + (u.slug || "")).toLowerCase().indexOf(q) >= 0;
       return st && tx;
     });
     $("#umkmRows").innerHTML = rows.length ? rows.map((u) => {
       const tpl = TEMPLATE_BY_ID(u.state?.template);
       const c = complete(u);
       const nama = displayName(u);
+      const slug = String(u.slug || "").trim();
+      const safeUrl = typeof u.public_url === "string" && /^https?:\/\//i.test(u.public_url) ? u.public_url : "";
+      const slugCell = slug
+        ? (u.status_key === "published" && safeUrl
+            ? `<a class="slug-chip is-live" href="${h(safeUrl)}" target="_blank" rel="noopener" title="${h(safeUrl)}">/inamikro/${h(slug)} ↗</a>`
+            : `<span class="slug-chip" title="/inamikro/${h(slug)}">/inamikro/${h(slug)}</span>`)
+        : `<span class="muted">—</span>`;
       return `<tr>
         <td><div class="cell-usaha"><div class="cell-logo">${initial(nama)}</div><div><b>${h(nama)}${u.is_suspended ? ` <span class="tag-suspended">Akun dibekukan</span>` : ""}</b><small>${h(u.email)}</small></div></div></td>
+        <td>${slugCell}</td>
         <td>${badge(u.status)}</td>
         <td><span class="bar"><i style="width:${c * 25}%"></i></span> <small class="muted">${c}/4</small></td>
         <td><span class="muted" style="font-size:12px">${u.has_site ? h(tpl.name) : "Belum pilih template"}</span></td>
         <td class="muted" style="font-size:12px">${h(u.changed)}</td>
         <td><button class="btn-nav btn-nav-subtle" data-detail="${h(u.id)}" type="button"><span>Lihat</span><svg class="nav-ico nav-ico-right" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button></td>
       </tr>`;
-    }).join("") : `<tr><td colspan="6" class="pad muted" style="text-align:center">Tidak ada UMKM yang cocok.</td></tr>`;
+    }).join("") : `<tr><td colspan="7" class="pad muted" style="text-align:center">Tidak ada UMKM yang cocok.</td></tr>`;
   }
 
   /* ---------------- render: detail ---------------- */
