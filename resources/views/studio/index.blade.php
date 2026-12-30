@@ -87,9 +87,18 @@
 </header>
 
 <nav class="mobile-nav" id="mobileNav" aria-label="Navigasi utama">
-  <button type="button" class="mobile-nav-item is-active" data-view="gallery"><span>▦</span>Template</button>
-  <button type="button" class="mobile-nav-item" data-view="mysites"><span>▤</span>Situs saya</button>
-  <button type="button" class="mobile-nav-item" data-view="guide"><span>?</span>Panduan</button>
+  <button type="button" class="mobile-nav-item is-active" data-view="gallery">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+    <span>Template</span>
+  </button>
+  <button type="button" class="mobile-nav-item" data-view="mysites">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M9 20V10"/></svg>
+    <span>Situs saya</span>
+  </button>
+  <button type="button" class="mobile-nav-item" data-view="guide">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    <span>Panduan</span>
+  </button>
 </nav>
 
 <main class="layout">
