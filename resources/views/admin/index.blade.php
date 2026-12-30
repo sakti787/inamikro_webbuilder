@@ -16,6 +16,16 @@
 <body>
 
 <header class="topbar">
+  <button
+    type="button"
+    class="mobile-menu-btn"
+    id="mobileMenuBtn"
+    aria-label="Buka menu navigasi"
+    aria-expanded="false"
+    aria-controls="adminRail"
+  >
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+  </button>
   <a class="brand" href="#" data-view="dashboard">
     <img src="{{ asset('images/logo.png') }}" alt="INAmikro" class="brand-logo" />
   </a>
@@ -63,9 +73,16 @@
   </div>
 </header>
 
+<div class="rail-backdrop" id="railBackdrop" hidden></div>
+
 <div class="layout">
-  <aside class="rail">
-    <div class="rail-label">MENU ADMIN</div>
+  <aside class="rail" id="adminRail">
+    <div class="rail-head-row">
+      <div class="rail-label">MENU ADMIN</div>
+      <button type="button" class="rail-close-btn" id="mobileMenuClose" aria-label="Tutup menu">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
     <nav class="side-nav" id="sideNav" aria-label="Navigasi admin">
       <button class="side-link is-active" data-view="dashboard" type="button">
         <span class="side-ico" aria-hidden="true">

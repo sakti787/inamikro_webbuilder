@@ -200,8 +200,18 @@
     });
   }
 
+  function setMobileRail(open) {
+    const isOpen = !!open;
+    document.body.classList.toggle("rail-open", isOpen);
+    const btn = $("#mobileMenuBtn");
+    if (btn) btn.setAttribute("aria-expanded", String(isOpen));
+    const bd = $("#railBackdrop");
+    if (bd) bd.hidden = !isOpen;
+  }
+
   function go(view) {
     currentView = view;
+    setMobileRail(false);
     $$(".view").forEach((v) => (v.hidden = v.id !== "view-" + view));
     syncNavGroups(view);
     window.scrollTo(0, 0);
@@ -211,6 +221,14 @@
     }
   }
   document.addEventListener("click", (e) => {
+    if (e.target.closest("#mobileMenuBtn")) {
+      setMobileRail(!document.body.classList.contains("rail-open"));
+      return;
+    }
+    if (e.target.closest("#mobileMenuClose") || e.target.closest("#railBackdrop")) {
+      setMobileRail(false);
+      return;
+    }
     const grpBtn = e.target.closest(".nav-group-toggle");
     if (grpBtn) {
       const grp = grpBtn.closest(".nav-group");
@@ -1220,39 +1238,40 @@
             <span class="bar-insight-tag">Terbanyak</span>
             <span class="bar-insight-txt"><b>${h(topSummary)}</b> dari total ${totalCat} situs di ${keys.length} kategori</span>
           </div>
-          <div class="bar-chart">
-            <div class="bar-yaxis" aria-hidden="true">
-              <span class="bar-yaxis-title">Situs</span>
-              ${ticks.map((t) => `<span>${t}</span>`).join("")}
-            </div>
-            <div class="bar-plot">
-              <div class="bar-grid" aria-hidden="true">
-                ${ticks.map(() => `<i></i>`).join("")}
+          <div class="bar-chart-scroll">
+            <div class="bar-chart">
+              <div class="bar-yaxis" aria-hidden="true">
+                ${ticks.map((t) => `<span>${t}</span>`).join("")}
               </div>
-              <div class="bar-cols">
-                ${keys.map((k) => {
-                  const val = cats[k];
-                  const pct = Math.round((val / totalCat) * 100);
-                  const heightPct = (val / axisMax) * 100;
-                  const color = colorOf(k);
-                  const label = formatCategoryLabel(k);
-                  return `
-                    <div class="bar-col">
-                      <div class="bar-track">
-                        <div class="bar-stack" style="height:${heightPct.toFixed(2)}%">
-                          <div class="bar-val">
-                            <b>${val} situs</b>
-                            <span>${pct}%</span>
+              <div class="bar-plot">
+                <div class="bar-grid" aria-hidden="true">
+                  ${ticks.map(() => `<i></i>`).join("")}
+                </div>
+                <div class="bar-cols">
+                  ${keys.map((k) => {
+                    const val = cats[k];
+                    const pct = Math.round((val / totalCat) * 100);
+                    const heightPct = (val / axisMax) * 100;
+                    const color = colorOf(k);
+                    const label = formatCategoryLabel(k);
+                    return `
+                      <div class="bar-col">
+                        <div class="bar-track">
+                          <div class="bar-stack" style="height:${heightPct.toFixed(2)}%">
+                            <div class="bar-val">
+                              <b>${val} situs</b>
+                              <span>${pct}%</span>
+                            </div>
+                            <div class="bar-fill" style="background:${color}" title="${h(label)}: ${val} situs (${pct}%)"></div>
                           </div>
-                          <div class="bar-fill" style="background:${color}" title="${h(label)}: ${val} situs (${pct}%)"></div>
                         </div>
-                      </div>
-                      <div class="bar-label" title="${h(label)}">
-                        <span class="bar-dot" style="background:${color}"></span>
-                        <span>${h(label)}</span>
-                      </div>
-                    </div>`;
-                }).join("")}
+                        <div class="bar-label" title="${h(label)}">
+                          <span class="bar-dot" style="background:${color}"></span>
+                          <span>${h(label)}</span>
+                        </div>
+                      </div>`;
+                  }).join("")}
+                </div>
               </div>
             </div>
           </div>
