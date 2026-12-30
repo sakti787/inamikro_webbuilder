@@ -43,6 +43,8 @@ class PublicSiteController extends Controller
         $flagIcon = '<svg class="inaweb-report-ico" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>';
 
         $style = '<style>'
+            .'html,body{scrollbar-width:none;-ms-overflow-style:none}'
+            .'html::-webkit-scrollbar,body::-webkit-scrollbar{width:0;height:0;display:none}'
             .'.inaweb-foot-row{display:inline-flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 14px;vertical-align:middle}'
             .'.inaweb-foot-copy{display:inline;line-height:1.4}'
             .'[data-inaweb-report="1"]{'
@@ -59,6 +61,7 @@ class PublicSiteController extends Controller
             .'background:#dc2626;border-color:#dc2626;color:#ffffff;outline:none;'
             .'}'
             .'[data-inaweb-report="1"]:hover .inaweb-report-ico,[data-inaweb-report="1"]:focus-visible .inaweb-report-ico{color:#ffffff}'
+            .'@media(max-width:560px){.inaweb-foot-row{display:flex;width:100%;justify-content:center;text-align:center;gap:10px}}'
             .'</style>';
 
         $button = '<a href="'.$reportHref.'" data-inaweb-report="1" rel="nofollow" title="Laporkan kejanggalan pada situs ini">'

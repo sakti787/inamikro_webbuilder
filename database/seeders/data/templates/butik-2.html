@@ -13,13 +13,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--b:{{brand}};--ink:#0f172a;--muted:#475569;--line:rgba(148,163,184,.22);--cream:#fff8f7}
-*,*::before,*::after{box-sizing:border-box}html{scroll-behavior:smooth}
-body{margin:0;font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink);background:var(--cream);-webkit-font-smoothing:antialiased;overflow-x:clip}
+*,*::before,*::after{box-sizing:border-box}html{scroll-behavior:smooth;overflow-x:clip;scrollbar-width:none;-ms-overflow-style:none}
+body{margin:0;font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink);background:var(--cream);-webkit-font-smoothing:antialiased;overflow-x:clip;scrollbar-width:none;-ms-overflow-style:none}
+html::-webkit-scrollbar,body::-webkit-scrollbar{width:0;height:0;display:none}
 img{max-width:100%;display:block}
 a{color:inherit;text-decoration:none}
-h1,h2,h3,h4,p{margin:0}
-.wrap{max-width:1140px;margin:0 auto;padding:0 28px}
-@media(max-width:600px){.wrap{padding-left:20px;padding-right:20px}}
+h1,h2,h3,h4,p{margin:0;overflow-wrap:break-word}
+.wrap{max-width:1140px;margin:0 auto;padding-left:28px;padding-right:28px}
+@media(max-width:600px){.wrap{padding-left:22px;padding-right:22px}.cari{width:100%}.nav{gap:12px}.nav .logo{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nav-right{flex:0 0 auto}}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--b);color:#fff;padding:12px 22px;border-radius:999px;font-family:inherit;font-weight:600;font-size:13.5px;border:1px solid transparent;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease,color .16s ease,background .16s ease}
 .btn:hover{transform:translateY(-1px);box-shadow:0 10px 24px color-mix(in srgb,var(--b) 28%,transparent)}
 .btn.alt{background:#fff;color:var(--ink);border-color:var(--line);box-shadow:none}
@@ -116,8 +117,8 @@ h1,h2,h3,h4,p{margin:0}
   .foot{background:#09090b;border-top:1px solid var(--line);color:#a1a1aa;padding:26px 0;font-size:12px}
   .foot b{color:#fff}
 
-  @media(max-width:980px){.loka-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-top,.about-box{grid-template-columns:1fr}.about-pane+.about-pane{border-left:0;border-top:1px solid var(--line)}.hero-art{aspect-ratio:16/10;min-height:210px}.nav-links{display:none}}
-  @media(max-width:520px){.loka-grid{grid-template-columns:1fr}.about-pane{padding:24px}.detail-row{grid-template-columns:1fr;gap:3px}.nav-right .sbadge{display:none!important}}
+  @media(max-width:980px){.loka-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-top,.about-box{grid-template-columns:minmax(0,1fr)}.hero-top{gap:24px;margin-bottom:28px}.about-pane+.about-pane{border-left:0;border-top:1px solid var(--line)}.hero-art{aspect-ratio:16/10;min-height:210px}.nav-links{display:none}}
+  @media(max-width:520px){.hero{padding:38px 0 48px}.loka-grid{grid-template-columns:minmax(0,1fr)}.about-pane{padding:22px 18px}.detail-row{grid-template-columns:minmax(0,1fr);gap:3px}.nav-right .sbadge{display:none!important}}
 </style></head>
 <body class="v2" data-jam="{{jam}}" data-share-text="Lihat {{nama}} di INAweb Studio">
 
