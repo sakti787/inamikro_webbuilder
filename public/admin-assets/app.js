@@ -875,24 +875,122 @@
   }
 
   /* ---------------- render: statistik ---------------- */
+  let statCategoryScope = "published";
+
   function renderStats() {
-    const totalTemplates = getTemplates().length;
-    $("#statBody").innerHTML = [
-      { k: "Total UMKM", v: DB.umkm.length, s: "akun terdaftar", cls: "" },
-      { k: "Situs tayang", v: count("Tayang"), s: "publik", cls: "ok" },
-      { k: "Antrian", v: count("Menunggu"), s: "menunggu verifikasi", cls: "hot" },
-      { k: "Template aktif", v: Object.values(DB.tplActive).filter(Boolean).length, s: `dari ${totalTemplates} template`, cls: "warn" },
-    ].map((x) => `<div class="stat ${x.cls}"><div class="k">${x.k}</div><div class="v">${x.v}</div><div class="s">${x.s}</div></div>`).join("");
+    const totalUmkm = DB.umkm.length;
+    const liveCount = count("Tayang");
+    const waitCount = count("Menunggu");
+    const draftCount = count("Draf");
+    const suspendedSiteCount = count("Ditangguhkan");
+    const frozenAccountCount = DB.umkm.filter((u) => !!u.is_suspended).length;
+    const openReports = openReportsCount();
+    const readyCount = DB.umkm.filter((u) => complete(u) >= 4).length;
+    const partialCount = DB.umkm.filter((u) => {
+      const c = complete(u);
+      return c >= 2 && c < 4;
+    }).length;
+    const starterCount = Math.max(0, totalUmkm - readyCount - partialCount);
+    const livePct = totalUmkm ? Math.round((liveCount / totalUmkm) * 100) : 0;
+    const readyPct = totalUmkm ? Math.round((readyCount / totalUmkm) * 100) : 0;
+    const templates = getTemplates();
+    const activeTplCount = templates.filter((t) => !!DB.tplActive[t.id]).length;
+    const notLiveCount = Math.max(0, totalUmkm - liveCount);
+
+    const icoUsers = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
+    const icoGlobe = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`;
+    const icoQueue = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`;
+    const icoCheck = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>`;
+
+    const kpis = [
+      {
+        label: "Total UMKM",
+        value: totalUmkm,
+        pill: `${totalUmkm} akun`,
+        pillCls: "neutral",
+        sub: totalUmkm ? `${liveCount} tayang · ${notLiveCount} belum tayang` : "Belum ada UMKM terdaftar",
+        tone: "slate",
+        icon: icoUsers,
+        progress: null,
+        nav: "umkm",
+      },
+      {
+        label: "Situs Tayang",
+        value: liveCount,
+        pill: `${livePct}%`,
+        pillCls: "ok",
+        sub: `Dari ${totalUmkm} UMKM sudah aktif publik`,
+        tone: "green",
+        icon: icoGlobe,
+        progress: livePct,
+        nav: "umkm-tayang",
+      },
+      {
+        label: "Antrian Verifikasi",
+        value: waitCount,
+        pill: waitCount > 0 ? "Perlu dicek" : "Semua beres",
+        pillCls: waitCount > 0 ? "hot" : "ok",
+        sub: waitCount > 0 ? `${waitCount} situs menunggu persetujuan tayang` : "Tidak ada pengajuan menunggu",
+        tone: waitCount > 0 ? "hot" : "green",
+        icon: icoQueue,
+        progress: null,
+        nav: "antrean",
+      },
+      {
+        label: "Profil Lengkap (4/4)",
+        value: readyCount,
+        pill: `${readyPct}%`,
+        pillCls: "info",
+        sub: `${readyCount} dari ${totalUmkm} UMKM penuhi 4 syarat wajib`,
+        tone: "blue",
+        icon: icoCheck,
+        progress: readyPct,
+        nav: "umkm",
+      },
+    ];
+
+    $("#statBody").innerHTML = kpis.map((x) => `
+      <button class="stat-kpi tone-${x.tone}" type="button" data-stat-nav="${x.nav}">
+        <div class="stat-kpi-top">
+          <span class="stat-kpi-ico">${x.icon}</span>
+          <span class="stat-kpi-pill is-${x.pillCls}">${h(x.pill)}</span>
+        </div>
+        <div class="stat-kpi-label">${h(x.label)}</div>
+        <div class="stat-kpi-val">${x.value}</div>
+        <div class="stat-kpi-sub">${h(x.sub)}</div>
+        ${x.progress !== null ? `<div class="stat-kpi-bar" aria-hidden="true"><i style="width:${x.progress}%"></i></div>` : ""}
+      </button>`).join("");
+
+    /* --- 1. Bar chart kategori --- */
+    $$("[data-stat-scope]").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.statScope === statCategoryScope);
+    });
+    const scopedUmkm = statCategoryScope === "all"
+      ? DB.umkm.filter((u) => u.has_site || u.state?.template)
+      : DB.umkm.filter((u) => u.status === "Tayang");
+
+    const titleEl = $("#statCatTitle");
+    const subEl = $("#statCatSub");
+    if (titleEl) {
+      titleEl.textContent = statCategoryScope === "all"
+        ? "Sebaran Kategori Semua UMKM"
+        : "Sebaran Kategori Situs Tayang";
+    }
+    if (subEl) {
+      subEl.textContent = statCategoryScope === "all"
+        ? `Menampilkan ${scopedUmkm.length} UMKM berdasarkan kategori template yang dipilih`
+        : `Menampilkan ${scopedUmkm.length} situs yang sudah tayang publik`;
+    }
 
     const cats = {};
-    DB.umkm.filter((u) => u.status === "Tayang").forEach((u) => {
-      const c = TEMPLATE_BY_ID(u.state?.template).cat;
+    scopedUmkm.forEach((u) => {
+      const c = TEMPLATE_BY_ID(u.state?.template).cat || "kuliner";
       cats[c] = (cats[c] || 0) + 1;
     });
     const keys = Object.keys(cats).sort((a, b) => cats[b] - cats[a]);
-    const total = keys.reduce((a, k) => a + cats[k], 0);
-    const palette = { kuliner: "#dc2626", fashion: "#7c3aed", jasa: "#2563eb", retail: "#0d9488" };
-    const extraColors = ["#d97706", "#db2777", "#059669", "#4f46e5", "#ea580c", "#0891b2"];
+    const totalCat = keys.reduce((a, k) => a + cats[k], 0);
+    const palette = { kuliner: "#dc2626", fashion: "#7c3aed", jasa: "#2563eb", retail: "#0d9488", kreatif: "#d97706" };
+    const extraColors = ["#db2777", "#059669", "#4f46e5", "#ea580c", "#0891b2"];
     let extraIdx = 0;
     const colorOf = (k) => {
       if (palette[k]) return palette[k];
@@ -900,53 +998,249 @@
       extraIdx += 1;
       return c;
     };
-    if (!keys.length) {
-      $("#statBars").innerHTML = `<p class="muted pad" style="font-size:13px">Belum ada situs tayang.</p>`;
-      return;
-    }
-    const maxVal = Math.max(...keys.map((k) => cats[k]), 1);
-    const step = maxVal <= 4 ? 1 : Math.ceil(maxVal / 4);
-    const axisMax = maxVal <= 4 ? maxVal : step * 4;
-    const ticks = [];
-    for (let v = axisMax; v >= 0; v -= step) ticks.push(v);
 
-    $("#statBars").innerHTML = `
-      <div class="bar-chart-wrap" role="img" aria-label="Diagram batang kategori situs tayang">
-        <div class="bar-chart-meta">Total <b>${total}</b> situs tayang</div>
-        <div class="bar-chart">
-          <div class="bar-yaxis" aria-hidden="true">
-            ${ticks.map((t) => `<span>${t}</span>`).join("")}
+    if (!keys.length) {
+      $("#statBars").innerHTML = `<div class="stat-empty">Belum ada data situs untuk cakupan ini.</div>`;
+    } else {
+      const maxVal = Math.max(...keys.map((k) => cats[k]), 1);
+      const step = maxVal <= 4 ? 1 : Math.ceil(maxVal / 4);
+      const axisMax = maxVal <= 4 ? maxVal : step * 4;
+      const ticks = [];
+      for (let v = axisMax; v >= 0; v -= step) ticks.push(v);
+
+      const topCount = cats[keys[0]];
+      const topLabels = keys.filter((k) => cats[k] === topCount).map((k) => formatCategoryLabel(k));
+      const topSummary = topLabels.length > 1
+        ? `${topLabels.join(" & ")} (masing-masing ${topCount} situs)`
+        : `${topLabels[0]} (${topCount} situs · ${Math.round((topCount / totalCat) * 100)}%)`;
+
+      $("#statBars").innerHTML = `
+        <div class="bar-chart-wrap" role="img" aria-label="Diagram batang kategori situs UMKM">
+          <div class="bar-insight">
+            <span class="bar-insight-tag">Terbanyak</span>
+            <span class="bar-insight-txt"><b>${h(topSummary)}</b> dari total ${totalCat} situs di ${keys.length} kategori</span>
           </div>
-          <div class="bar-plot">
-            <div class="bar-grid" aria-hidden="true">
-              ${ticks.map(() => `<i></i>`).join("")}
+          <div class="bar-chart">
+            <div class="bar-yaxis" aria-hidden="true">
+              <span class="bar-yaxis-title">Situs</span>
+              ${ticks.map((t) => `<span>${t}</span>`).join("")}
             </div>
-            <div class="bar-cols">
-              ${keys.map((k) => {
-                const val = cats[k];
-                const pct = Math.round((val / total) * 100);
-                const heightPct = (val / axisMax) * 100;
-                const color = colorOf(k);
-                const label = formatCategoryLabel(k);
-                return `
-                  <div class="bar-col">
-                    <div class="bar-track">
-                      <div class="bar-stack" style="height:${heightPct.toFixed(2)}%">
-                        <span class="bar-val"><b>${val}</b><small>${pct}%</small></span>
-                        <div class="bar-fill" style="background:${color}" title="${h(label)}: ${val} situs (${pct}%)"></div>
+            <div class="bar-plot">
+              <div class="bar-grid" aria-hidden="true">
+                ${ticks.map(() => `<i></i>`).join("")}
+              </div>
+              <div class="bar-cols">
+                ${keys.map((k) => {
+                  const val = cats[k];
+                  const pct = Math.round((val / totalCat) * 100);
+                  const heightPct = (val / axisMax) * 100;
+                  const color = colorOf(k);
+                  const label = formatCategoryLabel(k);
+                  return `
+                    <div class="bar-col">
+                      <div class="bar-track">
+                        <div class="bar-stack" style="height:${heightPct.toFixed(2)}%">
+                          <div class="bar-val">
+                            <b>${val} situs</b>
+                            <span>${pct}%</span>
+                          </div>
+                          <div class="bar-fill" style="background:${color}" title="${h(label)}: ${val} situs (${pct}%)"></div>
+                        </div>
                       </div>
+                      <div class="bar-label" title="${h(label)}">
+                        <span class="bar-dot" style="background:${color}"></span>
+                        <span>${h(label)}</span>
+                      </div>
+                    </div>`;
+                }).join("")}
+              </div>
+            </div>
+          </div>
+        </div>`;
+    }
+
+    /* --- 2. Komposisi status seluruh UMKM --- */
+    const statusSubEl = $("#statStatusSub");
+    if (statusSubEl) {
+      statusSubEl.textContent = `Total ${totalUmkm} UMKM = ${liveCount} tayang + ${waitCount} antrian + ${draftCount} draf${suspendedSiteCount ? ` + ${suspendedSiteCount} ditangguhkan` : ""}`;
+    }
+
+    const statusRows = [
+      { key: "Tayang", label: "Tayang (Publik)", desc: "Aktif dan bisa diakses pengunjung", count: liveCount, color: "#16a34a" },
+      { key: "Menunggu", label: "Menunggu Verifikasi", desc: "Sudah diajukan, menunggu persetujuan", count: waitCount, color: "#d97706" },
+      { key: "Draf", label: "Draf (Belum Publish)", desc: "Masih disusun di Studio UMKM", count: draftCount, color: "#64748b" },
+      { key: "Ditangguhkan", label: "Ditangguhkan", desc: "Diturunkan sementara oleh admin", count: suspendedSiteCount, color: "#dc2626" },
+    ];
+
+    const stackHtml = totalUmkm
+      ? statusRows
+          .filter((r) => r.count > 0)
+          .map((r) => {
+            const pct = (r.count / totalUmkm) * 100;
+            return `<span style="width:${pct.toFixed(2)}%;background:${r.color}" title="${h(r.label)}: ${r.count} UMKM (${Math.round(pct)}%)"></span>`;
+          })
+          .join("")
+      : `<span style="width:100%;background:#e2e8f0"></span>`;
+
+    const statStatusEl = $("#statStatus");
+    if (statStatusEl) {
+      statStatusEl.innerHTML = `
+        <div class="stat-box-pad">
+          <div class="status-stack-wrap">
+            <div class="status-stack-bar" aria-hidden="true">${stackHtml}</div>
+            <div class="status-stack-note">Klik salah satu status di bawah untuk langsung melihat daftar UMKM-nya.</div>
+          </div>
+          <div class="status-list">
+            ${statusRows.map((r) => {
+              const pct = totalUmkm ? Math.round((r.count / totalUmkm) * 100) : 0;
+              return `
+                <button class="status-item" type="button" data-stat-umkm-status="${h(r.key)}">
+                  <span class="status-dot" style="background:${r.color}"></span>
+                  <div class="status-info">
+                    <b>${h(r.label)}</b>
+                    <small>${h(r.desc)}</small>
+                  </div>
+                  <div class="status-nums">
+                    <b>${r.count} UMKM</b>
+                    <span>${pct}%</span>
+                  </div>
+                </button>`;
+            }).join("")}
+          </div>
+        </div>`;
+    }
+
+    /* --- 3. Template terpopuler --- */
+    const tplCounts = {};
+    DB.umkm.forEach((u) => {
+      if (!u.has_site && !u.state?.template) return;
+      const tid = u.state?.template || "warung";
+      tplCounts[tid] = (tplCounts[tid] || 0) + 1;
+    });
+    const usedTotal = Object.values(tplCounts).reduce((a, b) => a + b, 0);
+    const tplRanking = templates
+      .map((t) => ({
+        id: t.id,
+        name: t.name,
+        cat: formatCategoryLabel(t.cat),
+        active: !!DB.tplActive[t.id],
+        count: tplCounts[t.id] || 0,
+        color: t.brand || "#dc2626",
+      }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
+    const usedTemplateTypes = tplRanking.filter((t) => t.count > 0).length;
+    const tplSubEl = $("#statTplSub");
+    if (tplSubEl) {
+      tplSubEl.textContent = `${activeTplCount} dari ${templates.length} template aktif · ${usedTemplateTypes} sedang dipakai UMKM`;
+    }
+
+    const statTplEl = $("#statTemplates");
+    if (statTplEl) {
+      const visibleTpls = tplRanking.filter((t) => t.count > 0).slice(0, 6);
+      const maxTpl = Math.max(...visibleTpls.map((t) => t.count), 1);
+      if (!visibleTpls.length) {
+        statTplEl.innerHTML = `<div class="stat-empty">Belum ada UMKM yang memilih template.</div>`;
+      } else {
+        statTplEl.innerHTML = `
+          <div class="stat-box-pad">
+            <div class="rank-list">
+              ${visibleTpls.map((t, idx) => {
+                const pct = usedTotal ? Math.round((t.count / usedTotal) * 100) : 0;
+                const barW = Math.max(8, Math.round((t.count / maxTpl) * 100));
+                return `
+                  <div class="rank-row">
+                    <div class="rank-head">
+                      <div class="rank-name">
+                        <span class="rank-num">${idx + 1}</span>
+                        <b>${h(t.name)}</b>
+                        <span class="rank-cat">${h(t.cat)}</span>
+                        ${t.active ? "" : `<span class="rank-off">Nonaktif</span>`}
+                      </div>
+                      <div class="rank-val"><b>${t.count} UMKM</b> <span>(${pct}%)</span></div>
                     </div>
-                    <div class="bar-label">
-                      <span class="bar-dot" style="background:${color}"></span>
-                      <span>${h(label)}</span>
-                    </div>
+                    <div class="rank-track"><i style="width:${barW}%;background:${t.color}"></i></div>
                   </div>`;
               }).join("")}
             </div>
+            ${tplRanking.length > visibleTpls.length ? `<div class="rank-foot">${tplRanking.length - visibleTpls.length} template lainnya belum dipilih UMKM.</div>` : ""}
+          </div>`;
+      }
+    }
+
+    /* --- 4. Kesiapan konten & moderasi --- */
+    const readinessRows = [
+      { label: "Lengkap (4/4 syarat)", desc: "Nama, WhatsApp, jam buka, dan produk sudah terisi", count: readyCount, color: "#16a34a" },
+      { label: "Sebagian (2–3/4 syarat)", desc: "Perlu melengkapi beberapa bagian sebelum tayang", count: partialCount, color: "#d97706" },
+      { label: "Tahap awal (0–1/4 syarat)", desc: "Baru mendaftar atau baru mulai mengisi profil", count: starterCount, color: "#94a3b8" },
+    ];
+
+    const statReadinessEl = $("#statReadiness");
+    if (statReadinessEl) {
+      statReadinessEl.innerHTML = `
+        <div class="stat-box-pad">
+          <div class="rank-list">
+            ${readinessRows.map((r) => {
+              const pct = totalUmkm ? Math.round((r.count / totalUmkm) * 100) : 0;
+              return `
+                <div class="rank-row">
+                  <div class="rank-head">
+                    <div class="rank-name">
+                      <b>${h(r.label)}</b>
+                    </div>
+                    <div class="rank-val"><b>${r.count} UMKM</b> <span>(${pct}%)</span></div>
+                  </div>
+                  <div class="rank-track"><i style="width:${pct}%;background:${r.color}"></i></div>
+                  <div class="rank-desc">${h(r.desc)}</div>
+                </div>`;
+            }).join("")}
           </div>
-        </div>
-      </div>`;
+
+          <div class="mod-tiles">
+            <button class="mod-tile ${openReports > 0 ? "is-alert" : "is-calm"}" type="button" data-stat-nav="laporan">
+              <span class="mod-tile-label">Laporan publik terbuka</span>
+              <div class="mod-tile-val"><b>${openReports}</b><span>${openReports > 0 ? "Perlu ditinjau" : "Aman"}</span></div>
+            </button>
+            <button class="mod-tile ${frozenAccountCount > 0 ? "is-warn" : "is-calm"}" type="button" data-stat-nav="umkm">
+              <span class="mod-tile-label">Akun dibekukan</span>
+              <div class="mod-tile-val"><b>${frozenAccountCount}</b><span>${frozenAccountCount > 0 ? "Dalam penindakan" : "Normal"}</span></div>
+            </button>
+          </div>
+        </div>`;
+    }
   }
+
+  document.addEventListener("click", (e) => {
+    const scopeBtn = e.target.closest("[data-stat-scope]");
+    if (scopeBtn) {
+      statCategoryScope = scopeBtn.dataset.statScope === "all" ? "all" : "published";
+      renderStats();
+      return;
+    }
+    const stBtn = e.target.closest("[data-stat-umkm-status]");
+    if (stBtn) {
+      const targetStatus = stBtn.dataset.statUmkmStatus || "semua";
+      umkmStatus = targetStatus;
+      $$("#umkmFilters .chip").forEach((c) => c.classList.toggle("is-active", c.dataset.status === targetStatus));
+      go("umkm");
+      return;
+    }
+    const navBtn = e.target.closest("[data-stat-nav]");
+    if (navBtn) {
+      const dest = navBtn.dataset.statNav;
+      if (dest === "umkm-tayang") {
+        umkmStatus = "Tayang";
+        $$("#umkmFilters .chip").forEach((c) => c.classList.toggle("is-active", c.dataset.status === "Tayang"));
+        go("umkm");
+      } else if (dest === "umkm") {
+        umkmStatus = "semua";
+        $$("#umkmFilters .chip").forEach((c) => c.classList.toggle("is-active", c.dataset.status === "semua"));
+        go("umkm");
+      } else if (dest) {
+        go(dest);
+      }
+    }
+  });
 
   /* ---------------- render: log aktivitas ---------------- */
   const LOG_META = {

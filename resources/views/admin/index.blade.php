@@ -365,9 +365,63 @@
 
     <!-- STATISTIK -->
     <section class="view" id="view-statistik" hidden>
-      <div class="stage-head"><div><span class="eyebrow">Statistik</span><h1>Statistik</h1><p class="lead">Ringkasan status landing page UMKM dan kategori yang sudah tayang.</p></div></div>
-      <div class="stats" id="statBody"></div>
-      <div class="panel"><div class="panel-head"><b>Situs tayang per kategori</b></div><div id="statBars"></div></div>
+      <div class="stage-head">
+        <div>
+          <span class="eyebrow">Statistik</span>
+          <h1>Statistik Platform</h1>
+          <p class="lead">Ringkasan perkembangan UMKM, komposisi status publikasi, kategori usaha, dan penggunaan template.</p>
+        </div>
+      </div>
+
+      <div class="stat-kpi-grid" id="statBody"></div>
+
+      <div class="stat-grid-main">
+        <div class="panel stat-panel">
+          <div class="panel-head stat-panel-head">
+            <div>
+              <b id="statCatTitle">Sebaran Kategori Situs Tayang</b>
+              <p class="stat-panel-sub" id="statCatSub">Distribusi situs berdasarkan kategori template</p>
+            </div>
+            <div class="stat-seg" role="group" aria-label="Filter cakupan kategori">
+              <button class="stat-seg-btn is-active" data-stat-scope="published" type="button">Situs tayang</button>
+              <button class="stat-seg-btn" data-stat-scope="all" type="button">Semua UMKM</button>
+            </div>
+          </div>
+          <div id="statBars"></div>
+        </div>
+
+        <div class="panel stat-panel">
+          <div class="panel-head stat-panel-head">
+            <div>
+              <b>Komposisi Status UMKM</b>
+              <p class="stat-panel-sub" id="statStatusSub">Rincian status seluruh akun terdaftar</p>
+            </div>
+          </div>
+          <div id="statStatus"></div>
+        </div>
+      </div>
+
+      <div class="stat-grid-sub">
+        <div class="panel stat-panel">
+          <div class="panel-head stat-panel-head">
+            <div>
+              <b>Template Terpopuler</b>
+              <p class="stat-panel-sub" id="statTplSub">Template yang paling banyak digunakan UMKM</p>
+            </div>
+          </div>
+          <div id="statTemplates"></div>
+        </div>
+
+        <div class="panel stat-panel">
+          <div class="panel-head stat-panel-head">
+            <div>
+              <b>Kesiapan Konten &amp; Moderasi</b>
+              <p class="stat-panel-sub">Kelengkapan 4 syarat wajib tayang dan status keamanan situs</p>
+            </div>
+          </div>
+          <div id="statReadiness"></div>
+        </div>
+      </div>
     </section>
 
   </main>
