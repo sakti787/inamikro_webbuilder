@@ -160,23 +160,89 @@
 
     <!-- BERANDA -->
     <section class="view" id="view-dashboard">
-      <div class="stage-head">
-        <div><span class="eyebrow">Ringkasan</span><h1>Halo, admin pendamping</h1><p class="lead">Pantau UMKM dan bantu mereka sampai situsnya tayang.</p></div>
-      </div>
-      <div class="stats stats-5" id="statCards"></div>
-      <div class="panel">
-        <div class="panel-head">
-          <b>Butuh tindakan</b>
-          <button class="btn-nav btn-nav-subtle" data-view="antrean" type="button">
-            <span>Lihat antrian</span>
-            <svg class="nav-ico nav-ico-right" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
-          </button>
+      <div class="stage-head dash-head">
+        <div>
+          <span class="eyebrow">Ringkasan Harian</span>
+          <h1>Halo, {{ $user->name ?: 'Admin Pendamping' }}</h1>
+          <p class="lead" id="dashGreetingSub">Pantau perkembangan UMKM dan bantu mereka sampai situsnya tayang.</p>
         </div>
-        <div id="actionList"></div>
+        <div class="stage-actions">
+          <button class="btn btn-outline btn-sm" data-view="statistik" type="button">Lihat statistik</button>
+          <button class="btn btn-primary btn-sm" data-view="umkm" type="button">Kelola UMKM</button>
+        </div>
       </div>
+
+      <div class="stat-kpi-grid cols-5" id="statCards"></div>
+
+      <div class="dash-grid">
+        <div class="panel stat-panel">
+          <div class="panel-head stat-panel-head">
+            <div>
+              <b>Perlu Tindakan &amp; Tindak Lanjut</b>
+              <p class="stat-panel-sub" id="dashActionSub">Antrian publikasi, laporan warga, dan UMKM yang masih draf</p>
+            </div>
+            <button class="btn-nav btn-nav-subtle" data-view="antrean" type="button">
+              <span>Lihat antrian</span>
+              <svg class="nav-ico nav-ico-right" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </button>
+          </div>
+          <div id="actionList"></div>
+        </div>
+
+        <div class="dash-side">
+          <div class="panel stat-panel">
+            <div class="panel-head stat-panel-head">
+              <div>
+                <b>Ringkasan Publikasi &amp; Sistem</b>
+                <p class="stat-panel-sub">Status tayang dan pengaturan pendampingan</p>
+              </div>
+            </div>
+            <div id="dashHealth"></div>
+          </div>
+
+          <div class="panel stat-panel">
+            <div class="panel-head stat-panel-head">
+              <div>
+                <b>Aksi Cepat</b>
+                <p class="stat-panel-sub">Pintasan ke menu utama admin</p>
+              </div>
+            </div>
+            <div class="dash-shortcuts">
+              <button class="dash-shortcut" data-view="umkm" type="button">
+                <span class="dash-sc-ico tone-slate">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                </span>
+                <span><b>Daftar UMKM</b><small>Direktori &amp; detail</small></span>
+              </button>
+              <button class="dash-shortcut" data-view="antrean" type="button">
+                <span class="dash-sc-ico tone-green">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="m9 12 2 2 4-4"/></svg>
+                </span>
+                <span><b>Antrian Tayang</b><small>Verifikasi situs</small></span>
+              </button>
+              <button class="dash-shortcut" data-view="template" type="button">
+                <span class="dash-sc-ico tone-blue">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>
+                </span>
+                <span><b>Kelola Template</b><small>Edit &amp; tambah HTML</small></span>
+              </button>
+              <button class="dash-shortcut" data-view="laporan" type="button">
+                <span class="dash-sc-ico tone-hot">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>
+                </span>
+                <span><b>Laporan Publik</b><small>Moderasi keamanan</small></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="panel">
-        <div class="panel-head">
-          <b>Aktivitas terakhir</b>
+        <div class="panel-head stat-panel-head">
+          <div>
+            <b>Aktivitas Terakhir</b>
+            <p class="stat-panel-sub">Catatan terbaru dari tindakan admin pendamping dan UMKM</p>
+          </div>
           <button class="btn-nav btn-nav-subtle" data-view="log" type="button">
             <span>Lihat semua log</span>
             <svg class="nav-ico nav-ico-right" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>

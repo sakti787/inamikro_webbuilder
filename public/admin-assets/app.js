@@ -230,25 +230,225 @@
 
   /* ---------------- render: beranda ---------------- */
   function renderDashboard() {
+    const totalUmkm = DB.umkm.length;
     const wait = count("Menunggu");
+    const live = count("Tayang");
+    const draft = count("Draf");
+    const openReports = openReportsCount();
+    const readyCount = DB.umkm.filter((u) => complete(u) >= 4).length;
+    const livePct = totalUmkm ? Math.round((live / totalUmkm) * 100) : 0;
     const templates = getTemplates();
     const activeTemplates = templates.filter((t) => !!DB.tplActive[t.id]).length;
-    $("#statCards").innerHTML = [
-      { k: "Total UMKM", v: DB.umkm.length, s: "akun terdaftar", cls: "" },
-      { k: "Menunggu tayang", v: wait, s: "perlu diperiksa", cls: "hot" },
-      { k: "Sudah tayang", v: count("Tayang"), s: "aktif secara publik", cls: "ok" },
-      { k: "Masih draf", v: count("Draf"), s: "belum publish", cls: "warn" },
-      { k: "Template aktif", v: activeTemplates, s: `dari ${templates.length} template`, cls: "info" },
-    ].map((x) => `<div class="stat ${x.cls}"><div class="k">${x.k}</div><div class="v">${x.v}</div><div class="s">${x.s}</div></div>`).join("");
 
-    const queue = DB.umkm.filter((u) => u.status === "Menunggu").slice(0, 3);
-    $("#actionList").innerHTML = queue.length ? queue.map((u) => `
-      <div class="action-row">
-        <div class="action-ico">${initial(displayName(u))}</div>
-        <div class="action-body"><b>${h(displayName(u))}</b><span>Minta tayang · ${h(u.changed)} · ${complete(u)}/4 lengkap</span></div>
-        <button class="btn btn-outline btn-sm" data-detail="${h(u.id)}" type="button">Periksa</button>
-      </div>`).join("")
-      : `<div class="pad muted" style="font-size:13px">Semua antrian sudah beres. Kerjaan rapi 👌</div>`;
+    const greetSub = $("#dashGreetingSub");
+    if (greetSub) {
+      const urgentParts = [];
+      if (wait > 0) urgentParts.push(`${wait} antrian tayang`);
+      if (openReports > 0) urgentParts.push(`${openReports} laporan publik`);
+      greetSub.textContent = urgentParts.length
+        ? `Ada ${urgentParts.join(" dan ")} yang perlu ditinjau hari ini.`
+        : `Semua antrian dan laporan sudah beres — ${live} dari ${totalUmkm} situs UMKM aktif tayang (${livePct}%).`;
+    }
+
+    const icoUsers = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>`;
+    const icoClock = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`;
+    const icoFlag = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`;
+    const icoGlobe = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`;
+    const icoLayout = `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg>`;
+
+    const kpis = [
+      {
+        label: "Total UMKM",
+        value: totalUmkm,
+        pill: `${totalUmkm} akun`,
+        pillCls: "neutral",
+        sub: `${live} tayang · ${draft} draf`,
+        tone: "slate",
+        icon: icoUsers,
+        progress: null,
+        nav: "umkm",
+      },
+      {
+        label: "Menunggu Tayang",
+        value: wait,
+        pill: wait > 0 ? "Perlu cek" : "Beres",
+        pillCls: wait > 0 ? "hot" : "ok",
+        sub: wait > 0 ? "Pengajuan publikasi baru" : "Antrian sudah kosong",
+        tone: wait > 0 ? "hot" : "green",
+        icon: icoClock,
+        progress: null,
+        nav: "antrean",
+      },
+      {
+        label: "Laporan Publik",
+        value: openReports,
+        pill: openReports > 0 ? "Tinjau" : "Aman",
+        pillCls: openReports > 0 ? "hot" : "ok",
+        sub: openReports > 0 ? "Laporan belum selesai" : "Tidak ada laporan terbuka",
+        tone: openReports > 0 ? "hot" : "green",
+        icon: icoFlag,
+        progress: null,
+        nav: "laporan",
+      },
+      {
+        label: "Sudah Tayang",
+        value: live,
+        pill: `${livePct}%`,
+        pillCls: "ok",
+        sub: "Aktif secara publik",
+        tone: "green",
+        icon: icoGlobe,
+        progress: livePct,
+        nav: "umkm-tayang",
+      },
+      {
+        label: "Template Aktif",
+        value: activeTemplates,
+        pill: `dari ${templates.length}`,
+        pillCls: "info",
+        sub: "Tersedia di Studio UMKM",
+        tone: "blue",
+        icon: icoLayout,
+        progress: templates.length ? Math.round((activeTemplates / templates.length) * 100) : 0,
+        nav: "template",
+      },
+    ];
+
+    $("#statCards").innerHTML = kpis.map((x) => `
+      <button class="stat-kpi tone-${x.tone}" type="button" data-stat-nav="${x.nav}">
+        <div class="stat-kpi-top">
+          <span class="stat-kpi-ico">${x.icon}</span>
+          <span class="stat-kpi-pill is-${x.pillCls}">${h(x.pill)}</span>
+        </div>
+        <div class="stat-kpi-label">${h(x.label)}</div>
+        <div class="stat-kpi-val">${x.value}</div>
+        <div class="stat-kpi-sub">${h(x.sub)}</div>
+        ${x.progress !== null ? `<div class="stat-kpi-bar" aria-hidden="true"><i style="width:${x.progress}%"></i></div>` : ""}
+      </button>`).join("");
+
+    /* --- Panel Kiri: Perlu Tindakan & Tindak Lanjut --- */
+    const openReportItems = (DB.reports || []).filter((r) => r.status === "open").slice(0, 3);
+    const queueItems = DB.umkm.filter((u) => u.status === "Menunggu").slice(0, 4);
+    const draftItems = DB.umkm.filter((u) => u.status === "Draf");
+    const urgentTotal = openReports + wait;
+
+    const actionSubEl = $("#dashActionSub");
+    if (actionSubEl) {
+      actionSubEl.textContent = urgentTotal > 0
+        ? `${urgentTotal} item prioritas perlu diperiksa · ${draft} UMKM masih draf`
+        : `Tidak ada tugas mendesak · ${draft} UMKM masih dalam tahap draf`;
+    }
+
+    const parts = [];
+
+    if (urgentTotal === 0) {
+      parts.push(`
+        <div class="dash-calm-banner">
+          <span class="dash-calm-ico" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </span>
+          <div>
+            <b>Semua antrian tayang &amp; laporan publik sudah beres</b>
+            <span>Tidak ada pengajuan publikasi atau laporan warga yang menunggu tindakan.</span>
+          </div>
+        </div>`);
+    } else {
+      if (openReportItems.length) {
+        parts.push(`<div class="dash-sec-label is-hot">Laporan Publik Terbuka (${openReports})</div>`);
+        openReportItems.forEach((r) => {
+          parts.push(`
+            <div class="action-row">
+              <div class="action-ico is-hot">${icoFlag}</div>
+              <div class="action-body">
+                <b>${h(r.business_name || "Situs UMKM")} <span class="dash-mini-tag is-hot">${h(r.reason_label || "Laporan")}</span></b>
+                <span>Dilaporkan ${h(r.created_at_human || "baru saja")}${r.reporter_name ? ` oleh ${h(r.reporter_name)}` : ""}</span>
+              </div>
+              <button class="btn btn-outline btn-sm" data-view="laporan" type="button">Tinjau</button>
+            </div>`);
+        });
+      }
+      if (queueItems.length) {
+        parts.push(`<div class="dash-sec-label">Antrian Verifikasi Tayang (${wait})</div>`);
+        queueItems.forEach((u) => {
+          const c = complete(u);
+          parts.push(`
+            <div class="action-row">
+              <div class="action-ico">${initial(displayName(u))}</div>
+              <div class="action-body">
+                <b>${h(displayName(u))} <span class="dash-mini-tag ${c >= 4 ? "is-ok" : "is-warn"}">${c}/4 syarat</span></b>
+                <span>Mengajukan tayang · ${h(u.changed)}</span>
+              </div>
+              <button class="btn btn-primary btn-sm" data-detail="${h(u.id)}" type="button">Periksa</button>
+            </div>`);
+        });
+      }
+    }
+
+    if (draftItems.length) {
+      parts.push(`<div class="dash-sec-label">UMKM Masih Draf — Bisa Dibantu Publish (${draftItems.length})</div>`);
+      draftItems.slice(0, 4).forEach((u) => {
+        const c = complete(u);
+        const tplName = u.has_site ? TEMPLATE_BY_ID(u.state?.template).name : "Belum pilih template";
+        parts.push(`
+          <div class="action-row">
+            <div class="action-ico is-draft">${initial(displayName(u))}</div>
+            <div class="action-body">
+              <b>${h(displayName(u))} <span class="dash-mini-tag ${c >= 4 ? "is-ok" : "is-warn"}">${c >= 4 ? "4/4 Siap publish" : `${c}/4 Belum lengkap`}</span></b>
+              <span>${h(tplName)} · Diubah ${h(u.changed)}</span>
+            </div>
+            <button class="btn-nav btn-nav-subtle" data-detail="${h(u.id)}" type="button">
+              <span>Detail</span>
+              <svg class="nav-ico nav-ico-right" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </button>
+          </div>`);
+      });
+      if (draftItems.length > 4) {
+        parts.push(`
+          <div class="dash-more-row">
+            <button class="btn-nav btn-nav-subtle" data-stat-umkm-status="Draf" type="button">
+              <span>Lihat semua ${draftItems.length} UMKM draf</span>
+              <svg class="nav-ico nav-ico-right" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </button>
+          </div>`);
+      }
+    } else if (urgentTotal === 0) {
+      parts.push(`<div class="dash-empty-note">Seluruh UMKM terdaftar sudah mempublikasikan landing page mereka.</div>`);
+    }
+
+    $("#actionList").innerHTML = parts.join("");
+
+    /* --- Panel Kanan: Ringkasan Publikasi & Sistem --- */
+    const healthEl = $("#dashHealth");
+    if (healthEl) {
+      const autoOn = !!DB.settings?.auto_approve;
+      const waAdmin = String(DB.settings?.admin_whatsapp || "").trim();
+      const readyPct = totalUmkm ? Math.round((readyCount / totalUmkm) * 100) : 0;
+      healthEl.innerHTML = `
+        <div class="stat-box-pad">
+          <div class="dash-pub-box">
+            <div class="dash-pub-head">
+              <span>Tingkat Publikasi UMKM</span>
+              <b>${live}/${totalUmkm} tayang (${livePct}%)</b>
+            </div>
+            <div class="rank-track"><i style="width:${livePct}%;background:#16a34a"></i></div>
+          </div>
+
+          <div class="dash-sys-list">
+            <button class="dash-sys-row" type="button" data-view="pengaturan">
+              <span class="dash-sys-k">Mode persetujuan</span>
+              <span class="dash-sys-v"><span class="dash-mini-tag ${autoOn ? "is-ok" : "is-neutral"}">${autoOn ? "Auto-setujui aktif" : "Verifikasi manual"}</span></span>
+            </button>
+            <button class="dash-sys-row" type="button" data-view="pengaturan">
+              <span class="dash-sys-k">WhatsApp bantuan</span>
+              <span class="dash-sys-v"><b>${waAdmin ? h(waAdmin) : "Belum diatur"}</b></span>
+            </button>
+            <button class="dash-sys-row" type="button" data-view="statistik">
+              <span class="dash-sys-k">Kelengkapan 4 syarat</span>
+              <span class="dash-sys-v"><b>${readyCount}/${totalUmkm} UMKM</b> <small>(${readyPct}%)</small></span>
+            </button>
+          </div>
+        </div>`;
+    }
   }
 
   /* ---------------- render: daftar UMKM ---------------- */
