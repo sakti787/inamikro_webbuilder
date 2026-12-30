@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{nama}} — {{tagline}}</title>
+<meta name="description" content="{{deskripsi}}">
+<meta property="og:title" content="{{nama}} — {{tagline}}">
+<meta property="og:description" content="{{deskripsi}}">
+<meta property="og:url" content="https://inamikro.co.id/inamikro/tpl-nama">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--b:{{brand}};--ink:#0f172a;--muted:#475569;--line:rgba(148,163,184,.22);--cream:#fff8f7}
+*,*::before,*::after{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink);background:var(--cream);-webkit-font-smoothing:antialiased;overflow-x:clip}
+img{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,h4,p{margin:0}
+.wrap{max-width:1140px;margin:0 auto;padding:0 28px}
+@media(max-width:600px){.wrap{padding-left:20px;padding-right:20px}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--b);color:#fff;padding:12px 22px;border-radius:999px;font-family:inherit;font-weight:600;font-size:13.5px;border:1px solid transparent;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease,color .16s ease,background .16s ease}
+.btn:hover{transform:translateY(-1px);box-shadow:0 10px 24px color-mix(in srgb,var(--b) 28%,transparent)}
+.btn.alt{background:#fff;color:var(--ink);border-color:var(--line);box-shadow:none}
+.btn.alt:hover{border-color:var(--b);color:var(--b);box-shadow:0 6px 16px rgba(15,23,42,.06)}
+.pmini{width:64px;height:64px;border-radius:12px;overflow:hidden;flex:0 0 auto;display:grid;place-items:center;background:linear-gradient(145deg,color-mix(in srgb,var(--b) 10%,#f8f5f0),color-mix(in srgb,var(--b) 18%,#efe9df));color:var(--b);font-weight:700;font-size:20px}
+.pthumb{overflow:hidden}
+.pmini img,.pthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.pthumb-monogram{display:inline-grid;place-items:center;line-height:1}
+.ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center}
+.ph .hero-initial{line-height:1;font-weight:600}
+.ph .ph-hint{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;opacity:.7}
+[data-zoom]{cursor:zoom-in}
+.cari{position:relative;width:min(320px,100%)}
+.cari input{width:100%;height:42px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:0 16px 0 38px;font:inherit;font-size:13px;color:var(--ink);outline:none;transition:border-color .16s ease,box-shadow .16s ease}
+.cari input:focus{border-color:var(--b);box-shadow:0 0 0 3px color-mix(in srgb,var(--b) 12%,transparent)}
+.cari>span{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:15px;pointer-events:none}
+.cari-empty{color:var(--muted);font-size:13px;padding:18px 0}
+.cari-empty[hidden]{display:none!important}
+.sbadge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:6px 11px;border-radius:999px;white-space:nowrap}
+.sbadge[hidden]{display:none!important}
+.sbadge.is-open{background:#dcfce7;color:#166534}
+.sbadge.is-closed{background:#f1f5f9;color:#64748b}
+.lb{position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.88);backdrop-filter:blur(6px);display:grid;place-items:center;padding:26px}
+.lb[hidden]{display:none!important}
+.lb-img{max-width:92vw;max-height:82vh;object-fit:contain;border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.45)}
+.lb-close{position:absolute;top:20px;right:22px;width:40px;height:40px;border:0;border-radius:999px;background:#fff;color:#0f172a;font-size:24px;line-height:1;cursor:pointer}
+.site-toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,12px);background:#0f172a;color:#fff;padding:11px 18px;border-radius:999px;font-size:12.5px;font-weight:700;opacity:0;pointer-events:none;transition:.22s;z-index:10000;max-width:90vw;text-align:center}
+.site-toast.show{opacity:1;transform:translate(-50%,0)}
+
+  :root{--ink:#f4f4f5;--muted:#a1a1aa;--stone:#0f0f12;--surface:#18181c;--line:#27272d;--display:"Space Grotesk",system-ui,sans-serif}
+  body{background:var(--stone);color:var(--ink)}
+  .btn{border-radius:8px;padding:11px 20px;font-size:13px}
+  .btn.alt{background:transparent;color:var(--ink);border-color:var(--line)}
+  .btn.alt:hover{border-color:#fff;color:#fff;background:rgba(255,255,255,.06);box-shadow:none}
+
+  .site-header{position:sticky;top:0;z-index:30;background:rgba(15,15,18,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+  .nav{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+  .logo{display:inline-flex;align-items:center;gap:9px;font-family:var(--display);font-size:18px;font-weight:700;letter-spacing:-.02em;color:#fff}
+  .logo::before{content:"";width:10px;height:10px;border-radius:2px;background:var(--b)}
+  .nav-links{display:flex;gap:26px;font-size:13px;font-weight:500;color:var(--muted)}
+  .nav-links a:hover{color:#fff}
+  .nav-right{display:flex;align-items:center;gap:10px}
+  .nav-right .sbadge.is-open{background:rgba(34,197,94,.18);color:#86efac}
+  .nav-right .sbadge.is-closed{background:rgba(161,161,170,.16);color:#d4d4d8}
+  .nav-right .btn{padding:9px 16px;font-size:12.5px}
+
+  .hero{padding:60px 0 68px}
+  .hero-top{display:grid;grid-template-columns:1.25fr .75fr;gap:44px;align-items:end;margin-bottom:38px}
+  .eyebrow{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:color-mix(in srgb,var(--b) 72%,#fff);margin-bottom:14px}
+  .hero h1{font-family:var(--display);font-size:clamp(38px,5vw,58px);font-weight:700;line-height:1.04;letter-spacing:-.035em;color:#fff}
+  .hero-aside p{color:var(--muted);font-size:14.5px;line-height:1.8;margin-bottom:20px}
+  .hero-cta{display:flex;gap:10px;flex-wrap:wrap}
+
+  .hero-art{position:relative;aspect-ratio:16/6.6;min-height:270px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(135deg,#1b1b21,color-mix(in srgb,var(--b) 38%,#141418))}
+  .hero-art img{width:100%;height:100%;object-fit:cover}
+  .hero-art .ph{color:rgba(255,255,255,.9)}
+  .hero-art .ph::before{content:"";position:absolute;inset:16px;border:1px dashed rgba(255,255,255,.22);border-radius:10px;pointer-events:none}
+  .hero-art .hero-initial{font-family:var(--display);font-size:clamp(54px,6.5vw,86px);font-weight:700}
+
+  section{padding:72px 0;scroll-margin-top:72px}
+  .loka-sec{background:#131317;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .shead{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:32px}
+  .shead h2{font-family:var(--display);font-size:clamp(26px,3.2vw,36px);font-weight:700;letter-spacing:-.025em;color:#fff}
+  .shead p{color:var(--muted);font-size:13.5px;margin-top:6px}
+  .cari input{border-radius:8px;background:var(--surface);border-color:var(--line);color:#fff}
+  .cari input::placeholder{color:#71717a}
+
+  .loka-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+  .loka-item{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .18s ease,transform .18s ease}
+  .loka-item:hover{border-color:var(--b);transform:translateY(-3px)}
+  .loka-item .pthumb{aspect-ratio:1/1;background:linear-gradient(145deg,#1d1d24,color-mix(in srgb,var(--b) 24%,#18181c));display:grid;place-items:center}
+  .loka-item .pthumb img{width:100%;height:100%;object-fit:cover;transition:transform .4s ease}
+  .loka-item:hover .pthumb img{transform:scale(1.04)}
+  .loka-item .pthumb-monogram{font-family:var(--display);font-size:38px;font-weight:700;color:color-mix(in srgb,var(--b) 72%,#fff)}
+  .loka-meta{padding:14px 15px 16px;flex:1;display:flex;flex-direction:column}
+  .loka-meta b{font-family:var(--display);font-size:15.5px;font-weight:700;line-height:1.3;color:#fff}
+  .loka-item:hover .loka-meta b{color:color-mix(in srgb,var(--b) 74%,#fff)}
+  .loka-meta small{display:block;color:var(--muted);font-size:12px;line-height:1.5;margin-top:5px;flex:1}
+  .loka-meta .price{display:block;margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:14px;font-weight:700;color:color-mix(in srgb,var(--b) 74%,#fff)}
+
+  .about-box{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--surface)}
+  .about-pane{padding:38px}
+  .about-pane+.about-pane{border-left:1px solid var(--line);background:#121216}
+  .about-pane h2{font-family:var(--display);font-size:28px;font-weight:700;letter-spacing:-.02em;margin-bottom:14px;color:#fff}
+  .about-pane p{color:var(--muted);font-size:14px;line-height:1.8;margin-bottom:22px}
+  .detail-list{border-top:1px solid var(--line)}
+  .detail-row{display:grid;grid-template-columns:115px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:1px solid var(--line);font-size:13px;align-items:baseline}
+  .detail-row:last-child{border-bottom:0}
+  .detail-row>:first-child{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#71717a}
+  .detail-row>:last-child{color:#e4e4e7;font-weight:500;overflow-wrap:anywhere}
+  .detail-row a{color:color-mix(in srgb,var(--b) 74%,#fff);font-weight:600}
+  .detail-row a:hover{text-decoration:underline}
+
+  .foot{background:#09090b;border-top:1px solid var(--line);color:#a1a1aa;padding:26px 0;font-size:12px}
+  .foot b{color:#fff}
+
+  @media(max-width:980px){.loka-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hero-top,.about-box{grid-template-columns:1fr}.about-pane+.about-pane{border-left:0;border-top:1px solid var(--line)}.hero-art{aspect-ratio:16/10;min-height:210px}.nav-links{display:none}}
+  @media(max-width:520px){.loka-grid{grid-template-columns:1fr}.about-pane{padding:24px}.detail-row{grid-template-columns:1fr;gap:3px}.nav-right .sbadge{display:none!important}}
+</style></head>
+<body class="v2" data-jam="{{jam}}" data-share-text="Lihat {{nama}} di INAweb Studio">
+
+  <header class="site-header"><div class="wrap nav">
+    <a class="logo" href="#beranda">{{nama}}</a>
+    <nav class="nav-links" aria-label="Navigasi utama"><a href="#koleksi">Katalog</a><a href="#tentang">Tentang</a><a href="#kontak">Kontak</a></nav>
+    <div class="nav-right">
+      <span class="sbadge" data-status hidden></span>
+      <a class="btn" href="{{wa_url}}" target="_blank" rel="noopener">Hubungi</a>
+    </div>
+  </div></header>
+
+  <main>
+    <section class="hero" id="beranda"><div class="wrap">
+      <div class="hero-top">
+        <div>
+          <span class="eyebrow">{{kategori}}</span>
+          <h1>{{tagline}}</h1>
+        </div>
+        <div class="hero-aside">
+          <p>{{deskripsi}}</p>
+          <div class="hero-cta">
+            <a class="btn" href="{{wa_url}}" target="_blank" rel="noopener">Pesan via WhatsApp</a>
+            <a class="btn alt" href="#koleksi">Lihat katalog</a>
+            {{share_html}}
+          </div>
+        </div>
+      </div>
+      <div class="hero-art">{{hero_html}}</div>
+    </div></section>
+
+    <section class="loka-sec" id="koleksi"><div class="wrap">
+      <div class="shead">
+        <div>
+          <span class="eyebrow">Etalase Kurasi</span>
+          <h2>Katalog produk</h2>
+          <p>Pilih produk untuk langsung memesan atau bertanya ketersediaan stok.</p>
+        </div>
+        
+  <div class="cari"><input type="search" data-cari placeholder="Cari produk..." aria-label="Cari produk"><span aria-hidden="true">⌕</span></div>
+  <p class="cari-empty" data-cari-empty hidden>Produk tidak ditemukan. Coba kata kunci lain.</p>
+      </div>
+      <div class="loka-grid">{{produk_html}}</div>
+    </div></section>
+
+    <section id="tentang"><div class="wrap">
+      <div class="about-box">
+        <div class="about-pane">
+          <span class="eyebrow">Cerita Brand</span>
+          <h2>Tentang {{nama}}</h2>
+          <p>{{deskripsi}}</p>
+          <a class="btn" href="{{wa_url}}" target="_blank" rel="noopener">Tanya pesanan custom</a>
+        </div>
+        <div class="about-pane" id="kontak">{{kontak_html}}</div></div>
+      </div>
+    </div></section>
+  </main>
+<footer class="foot" data-inaweb-footer="1"><div class="wrap fw" style="justify-content:center;text-align:center"><span>© {{year}} {{nama}}. Hak cipta dilindungi. Supported By <b>INAmikro</b></span></div></footer>
+
+</body></html>

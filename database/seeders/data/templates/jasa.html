@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jasa Pro — Layanan Profesional &amp; Terpercaya</title>
+  <meta name="description" content="Layanan jasa profesional dengan estimasi transparan, pengerjaan cepat, dan garansi hasil untuk kebutuhan harian maupun bisnis Anda.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --brand: #2563eb;
+      --ink: #0f172a;
+      --muted: #475569;
+      --faint: #64748b;
+      --paper: #f8fafc;
+      --surface: #ffffff;
+      --tint: #f1f5f9;
+      --line: #e2e8f0;
+      --sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 14.5px;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    img { display: block; max-width: 100%; }
+    h1, h2, h3, h4, p { margin: 0; }
+
+    .wrap {
+      width: min(1140px, calc(100% - 48px));
+      margin: 0 auto;
+    }
+
+    /* HEADER */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .nav {
+      min-height: 74px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+
+    .brand {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1;
+      color: var(--ink);
+    }
+
+    .brand span { color: var(--brand); }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 30px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .nav-links a {
+      padding: 4px 0;
+      transition: color 0.16s ease;
+    }
+
+    .nav-links a:hover { color: var(--brand); }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sbadge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .sbadge[hidden] { display: none !important; }
+    .sbadge.is-open { background: #dcfce7; color: #166534; }
+    .sbadge.is-closed { background: var(--tint); color: var(--muted); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 22px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: var(--brand);
+      color: #fff;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 10px 24px color-mix(in srgb, var(--brand) 28%, transparent);
+    }
+
+    .btn.alt {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--line);
+      box-shadow: none;
+    }
+
+    .btn.alt:hover {
+      border-color: var(--brand);
+      color: var(--brand);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    .btn-sm {
+      min-height: 38px;
+      padding: 0 16px;
+      font-size: 12.5px;
+    }
+
+    /* HERO */
+    .hero {
+      padding: 68px 0 76px;
+      background: linear-gradient(180deg, #ffffff 0%, var(--paper) 100%);
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 0.92fr;
+      gap: 56px;
+      align-items: center;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--brand) 10%, #ffffff);
+      border: 1px solid color-mix(in srgb, var(--brand) 22%, transparent);
+      color: var(--brand);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    .hero h1 {
+      font-size: clamp(34px, 4.4vw, 52px);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.035em;
+      color: var(--ink);
+      margin-bottom: 18px;
+    }
+
+    .hero h1 em {
+      color: var(--brand);
+      font-style: normal;
+    }
+
+    .hero-copy {
+      max-width: 500px;
+      color: var(--muted);
+      font-size: 15.5px;
+      line-height: 1.75;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 28px;
+    }
+
+    /* Slot Foto Utama Usaha (otomatis terganti penuh saat UMKM upload foto) */
+    .hero-art {
+      position: relative;
+      aspect-ratio: 4 / 3.6;
+      min-height: 360px;
+      border-radius: 20px;
+      overflow: hidden;
+      background: linear-gradient(
+        145deg,
+        color-mix(in srgb, var(--brand) 86%, #0f172a),
+        color-mix(in srgb, var(--brand) 42%, #0f172a)
+      );
+      border: 1px solid color-mix(in srgb, var(--brand) 24%, var(--line));
+      box-shadow: 0 24px 52px rgba(15, 23, 42, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hero-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .art-placeholder {
+      position: relative;
+      z-index: 1;
+      width: calc(100% - 40px);
+      height: calc(100% - 40px);
+      border: 1.5px dashed rgba(255, 255, 255, 0.35);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: rgba(255, 255, 255, 0.92);
+      text-align: center;
+      padding: 24px;
+    }
+
+    .hero-initial {
+      width: 84px;
+      height: 84px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      display: grid;
+      place-items: center;
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .art-hint {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      opacity: 0.82;
+    }
+
+    /* SECTIONS */
+    section { scroll-margin-top: 82px; }
+
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin-bottom: 34px;
+    }
+
+    .section-title {
+      font-size: clamp(28px, 3.4vw, 38px);
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.03em;
+    }
+
+    .section-intro {
+      max-width: 460px;
+      color: var(--muted);
+      font-size: 14.5px;
+      margin-top: 8px;
+    }
+
+    /* LAYANAN & PAKET HARGA */
+    .catalog-section {
+      padding: 80px 0;
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .cari {
+      position: relative;
+      width: min(300px, 100%);
+    }
+
+    .cari input {
+      width: 100%;
+      height: 42px;
+      padding: 0 14px 0 38px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .cari input:focus {
+      border-color: var(--brand);
+      background: #fff;
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 14%, transparent);
+    }
+
+    .cari > span {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--faint);
+      font-size: 15px;
+      pointer-events: none;
+    }
+
+    .cari-empty {
+      padding: 20px 0;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+
+    .cari-empty[hidden] { display: none !important; }
+
+    .catalog {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .product-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .product-card:hover {
+      transform: translateY(-3px);
+      border-color: color-mix(in srgb, var(--brand) 48%, var(--line));
+      box-shadow: 0 18px 36px rgba(15, 23, 42, 0.08);
+    }
+
+    .pthumb {
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      background: linear-gradient(
+        145deg,
+        color-mix(in srgb, var(--brand) 8%, #f8fafc),
+        color-mix(in srgb, var(--brand) 16%, #e2e8f0)
+      );
+      display: grid;
+      place-items: center;
+      position: relative;
+    }
+
+    .pthumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: transform 0.4s ease;
+    }
+
+    .product-card:hover .pthumb img { transform: scale(1.03); }
+
+    .pthumb-monogram {
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
+      background: #ffffff;
+      border: 1px solid color-mix(in srgb, var(--brand) 22%, var(--line));
+      box-shadow: 0 8px 18px rgba(15, 23, 42, 0.06);
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--brand);
+    }
+
+    .card-body {
+      padding: 20px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .product-card h3 {
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+
+    .product-card p {
+      margin-top: 8px;
+      color: var(--muted);
+      font-size: 13.5px;
+      line-height: 1.65;
+      flex: 1;
+    }
+
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    .price {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--brand);
+      letter-spacing: -0.02em;
+    }
+
+    .card-order {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--tint);
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+
+    .product-card:hover .card-order {
+      background: color-mix(in srgb, var(--brand) 12%, #ffffff);
+      color: var(--brand);
+    }
+
+    /* TENTANG & KEUNGGULAN */
+    .about-section {
+      padding: 88px 0;
+    }
+
+    .about-grid {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 60px;
+      align-items: center;
+    }
+
+    .about-mark {
+      border-radius: 20px;
+      background: linear-gradient(155deg, #0f172a, color-mix(in srgb, var(--brand) 48%, #0f172a));
+      color: #f8fafc;
+      padding: 36px 32px;
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 22px 48px rgba(15, 23, 42, 0.16);
+    }
+
+    .about-mark::after {
+      content: "";
+      position: absolute;
+      width: 240px;
+      height: 240px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      right: -70px;
+      bottom: -70px;
+    }
+
+    .about-mark-tag {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(248, 250, 252, 0.7);
+    }
+
+    .about-mark strong {
+      font-size: clamp(30px, 3.6vw, 42px);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+    }
+
+    .about-mark-foot {
+      font-size: 13px;
+      color: rgba(248, 250, 252, 0.8);
+      max-width: 280px;
+      line-height: 1.6;
+    }
+
+    .about-copy h2 {
+      font-size: clamp(28px, 3.4vw, 38px);
+      font-weight: 800;
+      line-height: 1.16;
+      letter-spacing: -0.03em;
+      margin-bottom: 16px;
+    }
+
+    .about-copy p {
+      color: var(--muted);
+      font-size: 14.5px;
+      line-height: 1.8;
+      margin-bottom: 14px;
+    }
+
+    .about-values {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin: 24px 0 28px;
+    }
+
+    .about-values div {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+
+    .about-values b {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 4px;
+    }
+
+    .about-values span {
+      display: block;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    /* KONTAK */
+    .contact-section {
+      padding: 80px 0;
+      background: var(--tint);
+      border-top: 1px solid var(--line);
+    }
+
+    .contact-grid {
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 48px;
+      align-items: start;
+    }
+
+    .contact-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 30px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.05);
+    }
+
+    .contact-card h3 {
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+
+    .contact-card p {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.75;
+    }
+
+    .contact-cta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 22px;
+    }
+
+    .detail-list {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 6px 26px;
+    }
+
+    .detail-row {
+      display: grid;
+      grid-template-columns: 130px minmax(0, 1fr);
+      gap: 18px;
+      align-items: baseline;
+      padding: 17px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 13.5px;
+    }
+
+    .detail-row:last-child { border-bottom: 0; }
+
+    .detail-row > :first-child {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--faint);
+    }
+
+    .detail-row > :last-child {
+      color: var(--ink);
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+
+    .detail-row a {
+      color: var(--brand);
+      font-weight: 600;
+    }
+
+    .detail-row a:hover { text-decoration: underline; }
+
+    /* FOOTER */
+    footer {
+      background: var(--ink);
+      color: rgba(248, 250, 252, 0.72);
+      padding: 30px 0;
+      font-size: 12.5px;
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .footer-inner strong {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    /* LIGHTBOX & TOAST (digunakan oleh CLIENT_JS) */
+    [data-zoom] { cursor: zoom-in; }
+    .lb {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(6px);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+    .lb[hidden] { display: none !important; }
+    .lb-img { max-width: 92vw; max-height: 82vh; object-fit: contain; border-radius: 12px; }
+    .lb-close {
+      position: absolute;
+      top: 20px;
+      right: 22px;
+      width: 40px;
+      height: 40px;
+      border: 0;
+      border-radius: 999px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 24px;
+      cursor: pointer;
+    }
+    .site-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translate(-50%, 12px);
+      background: var(--ink);
+      color: #fff;
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.22s;
+      z-index: 10000;
+    }
+    .site-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    /* RESPONSIVE */
+    @media (max-width: 900px) {
+      .hero-grid,
+      .about-grid,
+      .contact-grid {
+        grid-template-columns: 1fr;
+        gap: 36px;
+      }
+
+      .hero { padding: 48px 0 56px; }
+      .hero-art { min-height: 280px; aspect-ratio: 16 / 10; }
+      .catalog { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+      .about-mark { min-height: 240px; }
+      .nav-links { display: none; }
+    }
+
+    @media (max-width: 560px) {
+      .wrap { width: calc(100% - 32px); }
+      .nav { min-height: 66px; }
+      .sbadge { display: none !important; }
+      .catalog { grid-template-columns: 1fr; }
+      .about-values { grid-template-columns: 1fr; }
+      .catalog-section, .about-section, .contact-section { padding: 56px 0; }
+      .contact-card { padding: 24px; }
+      .detail-list { padding: 4px 20px; }
+      .detail-row { grid-template-columns: 1fr; gap: 4px; padding: 14px 0; }
+      .footer-inner { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="#beranda">Jasa <span>Pro</span></a>
+
+      <nav class="nav-links" aria-label="Navigasi utama">
+        <a href="#beranda">Beranda</a>
+        <a href="#produk">Layanan</a>
+        <a href="#tentang">Keunggulan</a>
+        <a href="#kontak">Kontak</a>
+      </nav>
+
+      <div class="nav-right">
+        <span class="sbadge" data-status hidden></span>
+        <a class="btn btn-sm" href="https://wa.me/6281234567890" target="_blank" rel="noopener">Konsultasi Gratis</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- HERO -->
+    <section class="hero" id="beranda">
+      <div class="wrap hero-grid">
+        <div>
+          <span class="eyebrow">Layanan Jasa Profesional</span>
+          <h1>Solusi layanan cepat, rapi, dan <em>bergaransi.</em></h1>
+          <p class="hero-copy">
+            Ditangani langsung oleh tim berpengalaman dengan jadwal fleksibel dan biaya transparan sejak awal.
+            Siap membantu kebutuhan servis, perawatan, maupun jasa harian Anda tanpa ribet.
+          </p>
+
+          <div class="hero-actions">
+            <a class="btn" href="https://wa.me/6281234567890" target="_blank" rel="noopener">Minta Penawaran</a>
+            <a class="btn alt" href="#produk">Lihat Daftar Layanan</a>
+          </div>
+        </div>
+
+        <div class="hero-art" aria-label="Foto utama usaha">
+          <div class="art-placeholder">
+            <div class="hero-initial">J</div>
+            <span class="art-hint">Foto utama usaha</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- LAYANAN & PAKET HARGA -->
+    <section class="catalog-section" id="produk">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">Layanan &amp; Paket Harga</span>
+            <h2 class="section-title">Daftar Layanan Kami</h2>
+            <p class="section-intro">
+              Pilih paket layanan sesuai kebutuhan Anda. Harga dapat disesuaikan untuk permintaan khusus atau kontrak berkala.
+            </p>
+          </div>
+
+          <div class="cari">
+            <input type="search" data-cari placeholder="Cari layanan..." aria-label="Cari layanan">
+            <span aria-hidden="true">&#8981;</span>
+          </div>
+        </div>
+
+        <p class="cari-empty" data-cari-empty hidden>Layanan tidak ditemukan. Coba kata kunci lain.</p>
+
+        <div class="catalog">
+          <article class="product-card" data-prod data-nama="Paket Perawatan Standar">
+            <div class="pthumb">
+              <div class="pthumb-monogram">P</div>
+            </div>
+            <div class="card-body">
+              <h3>Paket Perawatan Standar</h3>
+              <p>Pengecekan menyeluruh, pembersihan komponen utama, dan laporan kondisi selesai pengerjaan.</p>
+              <div class="card-foot">
+                <span class="price">Rp75.000</span>
+                <span class="card-order">Tersedia</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="product-card" data-prod data-nama="Paket Servis & Perbaikan">
+            <div class="pthumb">
+              <div class="pthumb-monogram">P</div>
+            </div>
+            <div class="card-body">
+              <h3>Paket Servis &amp; Perbaikan</h3>
+              <p>Penanganan masalah teknis oleh teknisi berpengalaman lengkap dengan uji fungsi dan garansi kerja.</p>
+              <div class="card-foot">
+                <span class="price">Rp150.000</span>
+                <span class="card-order">Tersedia</span>
+              </div>
+            </div>
+          </article>
+
+          <article class="product-card" data-prod data-nama="Paket Konsultasi & Pemasangan">
+            <div class="pthumb">
+              <div class="pthumb-monogram">P</div>
+            </div>
+            <div class="card-body">
+              <h3>Paket Konsultasi &amp; Pemasangan</h3>
+              <p>Survei kebutuhan di lokasi, pemasangan rapi sesuai standar keamanan, serta panduan pemakaian.</p>
+              <div class="card-foot">
+                <span class="price">Rp350.000</span>
+                <span class="card-order">Tersedia</span>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- KEUNGGULAN & CARA KERJA -->
+    <section class="about-section" id="tentang">
+      <div class="wrap about-grid">
+        <div class="about-mark">
+          <span class="about-mark-tag">Standar Layanan</span>
+          <strong>Jasa Pro</strong>
+          <div class="about-mark-foot">Tepat waktu, komunikasi jelas, dan hasil kerja yang bisa diandalkan untuk kebutuhan Anda.</div>
+        </div>
+
+        <div class="about-copy">
+          <span class="eyebrow">Mengapa Memilih Kami</span>
+          <h2>Proses pemesanan mudah, hasil kerja tuntas tanpa biaya tersembunyi.</h2>
+          <p>
+            Jasa Pro hadir untuk memberikan layanan yang cepat tanggap dan profesional. Anda cukup menyampaikan
+            kebutuhan lewat WhatsApp, kami berikan estimasi biaya serta jadwal kedatangan yang jelas.
+          </p>
+          <p>
+            Melayani kebutuhan personal, rumah tangga, hingga kerja sama rutin untuk kantor dan usaha lokal
+            dengan kualitas pengerjaan yang konsisten.
+          </p>
+
+          <div class="about-values">
+            <div>
+              <b>Estimasi di Awal</b>
+              <span>Semua rincian biaya disepakati terlebih dahulu sebelum pengerjaan dilakukan.</span>
+            </div>
+            <div>
+              <b>Jadwal Fleksibel</b>
+              <span>Bisa booking hari yang sama atau jadwalkan sesuai waktu luang Anda.</span>
+            </div>
+          </div>
+
+          <a class="btn" href="https://wa.me/6281234567890" target="_blank" rel="noopener">Jadwalkan Layanan Sekarang</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- KONTAK & INFORMASI USAHA -->
+    <section class="contact-section" id="kontak">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <span class="eyebrow">Booking &amp; Informasi</span>
+            <h2 class="section-title">Hubungi Tim Kami</h2>
+          </div>
+        </div>
+
+        <div class="contact-grid">
+          <div class="contact-card">
+            <h3>Butuh layanan hari ini atau ingin tanya estimasi?</h3>
+            <p>
+              Ceritakan kebutuhan Anda langsung lewat WhatsApp. Tim kami siap merespons cepat,
+              memberikan rekomendasi paket terbaik, dan mengatur jadwal pengerjaan.
+            </p>
+            <div class="contact-cta">
+              <a class="btn" href="https://wa.me/6281234567890" target="_blank" rel="noopener">Hubungi via WhatsApp</a>
+              <button class="btn alt" type="button" data-share>Bagikan Halaman</button>
+            </div>
+          </div>
+
+          <div class="detail-list">
+            <div class="detail-row">
+              <span>Alamat</span>
+              <span>Jl. Diponegoro No. 18, Surabaya</span>
+            </div>
+            <div class="detail-row">
+              <span>Jam buka</span>
+              <span>Senin – Sabtu, 08.00 – 18.00</span>
+            </div>
+            <div class="detail-row">
+              <span>WhatsApp</span>
+              <span>0812-3456-7890</span>
+            </div>
+            <div class="detail-row">
+              <span>Instagram</span>
+              <span>@jasapro.id</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <strong>Jasa Pro</strong>
+      <div>© 2026 Jasa Pro. Hak cipta dilindungi.</div>
+    </div>
+  </footer>
+
+</body>
+</html>

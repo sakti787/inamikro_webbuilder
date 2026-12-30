@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Http\Requests\Api\SaveSiteRequest;
 use App\Models\AdminLog;
 use App\Models\AppSetting;
 use App\Models\Site;
@@ -30,10 +29,27 @@ class DemoUmkmSeeder extends Seeder
             ],
         );
 
-        foreach (SaveSiteRequest::ALLOWED_TEMPLATES as $templateId) {
+        foreach (TemplateSetting::DEFAULT_TEMPLATES as $templateId => $defaults) {
+            $htmlPath = database_path("seeders/data/templates/{$templateId}.html");
+            $customHtml = is_file($htmlPath) ? trim((string) file_get_contents($htmlPath)) : null;
+
             TemplateSetting::updateOrCreate(
                 ['template_id' => $templateId],
-                ['is_active' => true],
+                [
+                    'name' => $defaults['name'],
+                    'category' => $defaults['category'],
+                    'layout' => $defaults['layout'],
+                    'variant' => $defaults['variant'],
+                    'blurb' => $defaults['blurb'],
+                    'tag1' => $defaults['tag1'],
+                    'tag2' => $defaults['tag2'],
+                    'badge' => $defaults['badge'],
+                    'brand_color' => $defaults['brand_color'],
+                    'product_label' => $defaults['product_label'],
+                    'custom_html' => $customHtml !== '' ? $customHtml : null,
+                    'is_active' => true,
+                    'is_deleted' => false,
+                ],
             );
         }
 

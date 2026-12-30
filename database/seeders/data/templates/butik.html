@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{nama}} — {{tagline}}</title>
+<meta name="description" content="{{deskripsi}}">
+<meta property="og:title" content="{{nama}} — {{tagline}}">
+<meta property="og:description" content="{{deskripsi}}">
+<meta property="og:url" content="https://inamikro.co.id/inamikro/tpl-nama">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--b:{{brand}};--ink:#0f172a;--muted:#475569;--line:rgba(148,163,184,.22);--cream:#fff8f7}
+*,*::before,*::after{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink);background:var(--cream);-webkit-font-smoothing:antialiased;overflow-x:clip}
+img{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,h4,p{margin:0}
+.wrap{max-width:1140px;margin:0 auto;padding:0 28px}
+@media(max-width:600px){.wrap{padding-left:20px;padding-right:20px}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--b);color:#fff;padding:12px 22px;border-radius:999px;font-family:inherit;font-weight:600;font-size:13.5px;border:1px solid transparent;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease,color .16s ease,background .16s ease}
+.btn:hover{transform:translateY(-1px);box-shadow:0 10px 24px color-mix(in srgb,var(--b) 28%,transparent)}
+.btn.alt{background:#fff;color:var(--ink);border-color:var(--line);box-shadow:none}
+.btn.alt:hover{border-color:var(--b);color:var(--b);box-shadow:0 6px 16px rgba(15,23,42,.06)}
+.pmini{width:64px;height:64px;border-radius:12px;overflow:hidden;flex:0 0 auto;display:grid;place-items:center;background:linear-gradient(145deg,color-mix(in srgb,var(--b) 10%,#f8f5f0),color-mix(in srgb,var(--b) 18%,#efe9df));color:var(--b);font-weight:700;font-size:20px}
+.pthumb{overflow:hidden}
+.pmini img,.pthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.pthumb-monogram{display:inline-grid;place-items:center;line-height:1}
+.ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center}
+.ph .hero-initial{line-height:1;font-weight:600}
+.ph .ph-hint{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;opacity:.7}
+[data-zoom]{cursor:zoom-in}
+.cari{position:relative;width:min(320px,100%)}
+.cari input{width:100%;height:42px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:0 16px 0 38px;font:inherit;font-size:13px;color:var(--ink);outline:none;transition:border-color .16s ease,box-shadow .16s ease}
+.cari input:focus{border-color:var(--b);box-shadow:0 0 0 3px color-mix(in srgb,var(--b) 12%,transparent)}
+.cari>span{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:15px;pointer-events:none}
+.cari-empty{color:var(--muted);font-size:13px;padding:18px 0}
+.cari-empty[hidden]{display:none!important}
+.sbadge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:6px 11px;border-radius:999px;white-space:nowrap}
+.sbadge[hidden]{display:none!important}
+.sbadge.is-open{background:#dcfce7;color:#166534}
+.sbadge.is-closed{background:#f1f5f9;color:#64748b}
+.lb{position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.88);backdrop-filter:blur(6px);display:grid;place-items:center;padding:26px}
+.lb[hidden]{display:none!important}
+.lb-img{max-width:92vw;max-height:82vh;object-fit:contain;border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.45)}
+.lb-close{position:absolute;top:20px;right:22px;width:40px;height:40px;border:0;border-radius:999px;background:#fff;color:#0f172a;font-size:24px;line-height:1;cursor:pointer}
+.site-toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,12px);background:#0f172a;color:#fff;padding:11px 18px;border-radius:999px;font-size:12.5px;font-weight:700;opacity:0;pointer-events:none;transition:.22s;z-index:10000;max-width:90vw;text-align:center}
+.site-toast.show{opacity:1;transform:translate(-50%,0)}
+
+  :root{--ink:#161513;--muted:#68645e;--cream:#ffffff;--bone:#f6f3ee;--line:#e8e3da;--serif:"Cormorant Garamond",Georgia,serif;--sans:"DM Sans",system-ui,sans-serif}
+  body{background:var(--cream);color:var(--ink);font-family:var(--sans)}
+  .btn{border-radius:2px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;padding:13px 26px;font-weight:600}
+  .btn.alt{background:transparent;border-color:var(--ink);color:var(--ink)}
+  .btn.alt:hover{background:var(--ink);color:#fff;border-color:var(--ink)}
+
+  .site-header{position:sticky;top:0;z-index:30;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .nav{min-height:76px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+  .logo{font-family:var(--serif);font-size:26px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;line-height:1}
+  .nav-links{display:flex;gap:32px;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;font-weight:600;color:var(--muted)}
+  .nav-links a:hover{color:var(--b)}
+  .nav-right{display:flex;align-items:center;gap:12px}
+  .nav-right .btn{padding:10px 18px;font-size:11px}
+
+  .hero-split{display:grid;grid-template-columns:1fr 1fr;min-height:580px;border-bottom:1px solid var(--line)}
+  .hero-art{position:relative;min-height:560px;width:100%;overflow:hidden;background:linear-gradient(160deg,color-mix(in srgb,var(--b) 14%,#ece6dd),color-mix(in srgb,var(--b) 36%,#1f1d1a))}
+  .hero-art img{width:100%;height:100%;object-fit:cover}
+  .hero-art .ph{color:rgba(255,255,255,.9)}
+  .hero-art .ph::before{content:"";position:absolute;inset:28px;border:1px solid rgba(255,255,255,.26);pointer-events:none}
+  .hero-art .hero-initial{font-family:var(--serif);font-size:clamp(88px,10vw,136px);font-weight:400;font-style:italic}
+  .hero-panel{display:flex;align-items:center;background:var(--bone);padding:64px clamp(28px,6vw,84px)}
+  .hero-panel-in{max-width:480px}
+  .eyebrow{display:block;font-size:10.5px;letter-spacing:.28em;text-transform:uppercase;font-weight:600;color:var(--b);margin-bottom:22px}
+  .hero-panel h1{font-family:var(--serif);font-size:clamp(42px,4.8vw,64px);font-weight:500;line-height:1.04;letter-spacing:-.02em;margin-bottom:22px}
+  .hero-panel h1 em{font-style:italic;color:var(--b);font-weight:500}
+  .hero-copy{color:var(--muted);font-size:14.5px;line-height:1.9}
+  .hero-cta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:34px}
+
+  section{padding:82px 0;scroll-margin-top:78px}
+  .lookbook-sec{border-top:1px solid var(--line)}
+  .shead{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;flex-wrap:wrap;margin-bottom:40px}
+  .shead h2{font-family:var(--serif);font-size:clamp(34px,4vw,46px);font-weight:500;line-height:1.08;letter-spacing:-.015em}
+  .shead p{color:var(--muted);font-size:13.5px;margin-top:8px}
+  .cari input{border-radius:2px;background:var(--bone)}
+
+  .cat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 26px}
+  .item{display:flex;flex-direction:column}
+  .item .ph-box{aspect-ratio:3/4;border-radius:2px;background:linear-gradient(160deg,color-mix(in srgb,var(--b) 8%,#f6f3ee),color-mix(in srgb,var(--b) 16%,#e8e2d8));display:grid;place-items:center;overflow:hidden}
+  .item .ph-box img{width:100%;height:100%;object-fit:cover;transition:transform .55s ease}
+  .item:hover .ph-box img{transform:scale(1.035)}
+  .item .pthumb-monogram{font-family:var(--serif);font-size:52px;font-style:italic;color:color-mix(in srgb,var(--b) 55%,#8b8378)}
+  .item .ib{padding:16px 2px 0}
+  .item-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+  .item b{font-family:var(--serif);font-size:22px;font-weight:600;line-height:1.2;color:var(--ink);transition:color .16s ease}
+  .item:hover b{color:var(--b)}
+  .item .price{font-size:13.5px;font-weight:600;color:var(--b);white-space:nowrap}
+  .item small{display:block;color:var(--muted);font-size:12.5px;margin-top:6px;line-height:1.6}
+
+  .story-sec{background:var(--bone);border-top:1px solid var(--line)}
+  .story-grid{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:start}
+  .story-copy h2{font-family:var(--serif);font-size:clamp(32px,3.8vw,44px);font-weight:500;line-height:1.1;margin-bottom:18px}
+  .story-copy p{color:var(--muted);font-size:14.5px;line-height:1.9;margin-bottom:26px}
+  .detail-list{border-top:1px solid var(--line)}
+  .detail-row{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;padding:16px 0;border-bottom:1px solid var(--line);font-size:13px;align-items:baseline}
+  .detail-row>:first-child{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);font-weight:600}
+  .detail-row>:last-child{color:var(--ink);overflow-wrap:anywhere}
+  .detail-row a{color:var(--b);font-weight:600}
+  .detail-row a:hover{text-decoration:underline}
+
+  .foot{background:#161513;color:rgba(255,255,255,.68);padding:28px 0;font-size:11.5px;letter-spacing:.03em}
+  .foot b{color:#fff}
+
+  @media(max-width:900px){
+    .hero-split,.story-grid{grid-template-columns:1fr;gap:0}
+    .hero-art{min-height:320px;aspect-ratio:4/3}
+    .hero-panel{padding:40px 24px}
+    .cat{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 18px}
+    .nav-links{display:none}
+    section{padding:56px 0}
+  }
+  @media(max-width:540px){
+    .cat{grid-template-columns:1fr}
+    .logo{font-size:21px}
+    .nav-right .sbadge{display:none!important}
+    .detail-row{grid-template-columns:1fr;gap:4px}
+  }
+</style></head>
+<body class="" data-jam="{{jam}}" data-share-text="Lihat {{nama}} di INAweb Studio">
+
+  <header class="site-header"><div class="wrap nav">
+    <a class="logo" href="#beranda">{{nama}}</a>
+    <nav class="nav-links" aria-label="Navigasi utama"><a href="#koleksi">Koleksi</a><a href="#tentang">Tentang</a><a href="#kontak">Kontak</a></nav>
+    <div class="nav-right">
+      <span class="sbadge" data-status hidden></span>
+      <a class="btn" href="{{wa_url}}" target="_blank" rel="noopener">Pesan</a>
+    </div>
+  </div></header>
+
+  <main>
+    <section class="hero-split" id="beranda" style="padding:0">
+      <div class="hero-art">{{hero_html}}</div>
+      <div class="hero-panel"><div class="hero-panel-in">
+        <span class="eyebrow">{{kategori}}</span>
+        <h1>{{tagline}}</h1>
+        <p class="hero-copy">{{deskripsi}}</p>
+        <div class="hero-cta">
+          <a class="btn" href="{{wa_url}}" target="_blank" rel="noopener">Pesan koleksi</a>
+          <a class="btn alt" href="#koleksi">Lihat lookbook</a>
+          {{share_html}}
+        </div>
+      </div></div>
+    </section>
+
+    <section class="lookbook-sec" id="koleksi"><div class="wrap">
+      <div class="shead">
+        <div>
+          <span class="eyebrow">Kurasi Busana</span>
+          <h2>Koleksi pilihan</h2>
+          <p>Klik item untuk menanyakan ketersediaan ukuran dan pemesanan via WhatsApp.</p>
+        </div>
+        
+  <div class="cari"><input type="search" data-cari placeholder="Cari koleksi..." aria-label="Cari produk"><span aria-hidden="true">⌕</span></div>
+  <p class="cari-empty" data-cari-empty hidden>Produk tidak ditemukan. Coba kata kunci lain.</p>
+      </div>
+      <div class="cat">{{produk_html}}</div>
+    </div></section>
+
+    <section class="story-sec" id="tentang"><div class="wrap story-grid">
+      <div class="story-copy">
+        <span class="eyebrow">Tentang Label</span>
+        <h2>{{nama}}</h2>
+        <p>{{deskripsi}}</p>
+        <a class="btn" href="{{wa_url}}" target="_blank" rel="noopener">Konsultasi via WhatsApp</a>
+      </div>
+      <div id="kontak">{{kontak_html}}</div></div>
+    </div></section>
+  </main>
+<footer class="foot" data-inaweb-footer="1"><div class="wrap fw" style="justify-content:center;text-align:center"><span>© {{year}} {{nama}}. Hak cipta dilindungi. Supported By <b>INAmikro</b></span></div></footer>
+
+</body></html>

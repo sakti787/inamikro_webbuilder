@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{nama}} — {{tagline}}</title>
+<meta name="description" content="{{deskripsi}}">
+<meta property="og:title" content="{{nama}} — {{tagline}}">
+<meta property="og:description" content="{{deskripsi}}">
+<meta property="og:url" content="https://inamikro.co.id/inamikro/tpl-nama">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--b:{{brand}};--ink:#0f172a;--muted:#475569;--line:rgba(148,163,184,.22);--cream:#fff8f7}
+*,*::before,*::after{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--ink);background:var(--cream);-webkit-font-smoothing:antialiased;overflow-x:clip}
+img{max-width:100%;display:block}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,h4,p{margin:0}
+.wrap{max-width:1140px;margin:0 auto;padding:0 28px}
+@media(max-width:600px){.wrap{padding-left:20px;padding-right:20px}}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--b);color:#fff;padding:12px 22px;border-radius:999px;font-family:inherit;font-weight:600;font-size:13.5px;border:1px solid transparent;cursor:pointer;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease,color .16s ease,background .16s ease}
+.btn:hover{transform:translateY(-1px);box-shadow:0 10px 24px color-mix(in srgb,var(--b) 28%,transparent)}
+.btn.alt{background:#fff;color:var(--ink);border-color:var(--line);box-shadow:none}
+.btn.alt:hover{border-color:var(--b);color:var(--b);box-shadow:0 6px 16px rgba(15,23,42,.06)}
+.pmini{width:64px;height:64px;border-radius:12px;overflow:hidden;flex:0 0 auto;display:grid;place-items:center;background:linear-gradient(145deg,color-mix(in srgb,var(--b) 10%,#f8f5f0),color-mix(in srgb,var(--b) 18%,#efe9df));color:var(--b);font-weight:700;font-size:20px}
+.pthumb{overflow:hidden}
+.pmini img,.pthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.pthumb-monogram{display:inline-grid;place-items:center;line-height:1}
+.ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:24px;text-align:center}
+.ph .hero-initial{line-height:1;font-weight:600}
+.ph .ph-hint{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;opacity:.7}
+[data-zoom]{cursor:zoom-in}
+.cari{position:relative;width:min(320px,100%)}
+.cari input{width:100%;height:42px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:0 16px 0 38px;font:inherit;font-size:13px;color:var(--ink);outline:none;transition:border-color .16s ease,box-shadow .16s ease}
+.cari input:focus{border-color:var(--b);box-shadow:0 0 0 3px color-mix(in srgb,var(--b) 12%,transparent)}
+.cari>span{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:15px;pointer-events:none}
+.cari-empty{color:var(--muted);font-size:13px;padding:18px 0}
+.cari-empty[hidden]{display:none!important}
+.sbadge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;padding:6px 11px;border-radius:999px;white-space:nowrap}
+.sbadge[hidden]{display:none!important}
+.sbadge.is-open{background:#dcfce7;color:#166534}
+.sbadge.is-closed{background:#f1f5f9;color:#64748b}
+.lb{position:fixed;inset:0;z-index:9999;background:rgba(2,6,23,.88);backdrop-filter:blur(6px);display:grid;place-items:center;padding:26px}
+.lb[hidden]{display:none!important}
+.lb-img{max-width:92vw;max-height:82vh;object-fit:contain;border-radius:14px;box-shadow:0 24px 70px rgba(0,0,0,.45)}
+.lb-close{position:absolute;top:20px;right:22px;width:40px;height:40px;border:0;border-radius:999px;background:#fff;color:#0f172a;font-size:24px;line-height:1;cursor:pointer}
+.site-toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,12px);background:#0f172a;color:#fff;padding:11px 18px;border-radius:999px;font-size:12.5px;font-weight:700;opacity:0;pointer-events:none;transition:.22s;z-index:10000;max-width:90vw;text-align:center}
+.site-toast.show{opacity:1;transform:translate(-50%,0)}
+
+  :root{--ink:#0f172a;--muted:#475569;--bg:#f8fafc;--surface:#ffffff;--line:#e2e8f0}
+  body{background:var(--bg);color:var(--ink)}
+  .btn{border-radius:10px;padding:10px 18px;font-size:13px;font-weight:700}
+
+  /* E-COMMERCE TOPBAR WITH EMBEDDED SEARCH */
+  .site-header{position:sticky;top:0;z-index:30;background:var(--surface);border-bottom:1px solid var(--line)}
+  .nav{min-height:70px;display:grid;grid-template-columns:auto minmax(200px,460px) auto;align-items:center;gap:20px;padding-top:8px;padding-bottom:8px}
+  .logo{font-weight:800;font-size:19px;letter-spacing:-.025em;white-space:nowrap}
+  .logo span{color:var(--b)}
+  .nav-search .cari{width:100%}
+  .nav-search .cari input{height:40px;border-radius:10px;background:var(--bg)}
+  .nav-search .cari-empty{display:none!important}
+  .nav-right{display:flex;align-items:center;gap:10px;justify-content:flex-end}
+
+  /* SLIM STOREFRONT BANNER SO 4-COL CATALOG STARTS ABOVE THE FOLD */
+  .banner-sec{padding:24px 0 18px}
+  .shop-banner{display:grid;grid-template-columns:1.25fr .75fr;gap:28px;align-items:center;border-radius:20px;overflow:hidden;background:linear-gradient(125deg,color-mix(in srgb,var(--b) 90%,#0f172a),color-mix(in srgb,var(--b) 55%,#0f172a));color:#fff;padding:28px 34px;box-shadow:0 14px 32px color-mix(in srgb,var(--b) 20%,transparent)}
+  .eyebrow{display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.18);font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+  .shop-banner h1{font-size:clamp(24px,3vw,34px);font-weight:800;line-height:1.15;letter-spacing:-.025em;margin-bottom:8px}
+  .shop-banner p{color:rgba(255,255,255,.86);font-size:13.5px;line-height:1.65;max-width:520px}
+  .banner-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+  .shop-banner .btn{background:#fff;color:#0f172a;box-shadow:none}
+  .shop-banner .btn.alt{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.3)}
+  .shop-banner .btn.alt:hover{background:#fff;color:#0f172a}
+  .hero-art{position:relative;aspect-ratio:16/9;min-height:160px;border-radius:14px;overflow:hidden;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22)}
+  .hero-art img{width:100%;height:100%;object-fit:cover}
+  .hero-art .ph{color:#fff}
+  .hero-art .hero-initial{font-size:48px;font-weight:800}
+
+  section{padding:18px 0 56px;scroll-margin-top:78px}
+  .shead{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+  .shead h2{font-size:22px;font-weight:800;letter-spacing:-.02em}
+  .shead small{color:var(--muted);font-size:13px}
+
+  .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:flex;flex-direction:column;transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+  .card:hover{transform:translateY(-3px);border-color:var(--b);box-shadow:0 14px 28px rgba(15,23,42,.08)}
+  .card .cb{aspect-ratio:1/1;background:linear-gradient(150deg,color-mix(in srgb,var(--b) 8%,#f8fafc),color-mix(in srgb,var(--b) 15%,#e2e8f0));display:grid;place-items:center;overflow:hidden}
+  .card .cb img{width:100%;height:100%;object-fit:cover;transition:transform .35s ease}
+  .card:hover .cb img{transform:scale(1.04)}
+  .card .pthumb-monogram{width:52px;height:52px;border-radius:12px;background:#fff;border:1px solid var(--line);color:var(--b);font-size:20px;font-weight:800}
+  .card .ci{padding:13px 14px 15px;display:flex;flex-direction:column;flex:1}
+  .card b{font-size:14.5px;font-weight:700;line-height:1.35;color:var(--ink)}
+  .card:hover b{color:var(--b)}
+  .card small{display:block;color:var(--muted);font-size:12px;line-height:1.5;margin-top:4px;flex:1}
+  .card-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+  .card .price{font-size:14.5px;font-weight:800;color:var(--b)}
+  .card-cta{font-size:11.5px;font-weight:700;color:var(--b);background:color-mix(in srgb,var(--b) 10%,#fff);padding:4px 9px;border-radius:7px}
+  .card:hover .card-cta{background:var(--b);color:#fff}
+
+  .info-card{display:grid;grid-template-columns:.88fr 1.12fr;gap:32px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:30px;align-items:start}
+  .info-card h2{font-size:23px;font-weight:800;letter-spacing:-.02em;margin-bottom:8px}
+  .info-card p{color:var(--muted);font-size:13.5px;line-height:1.75;margin-bottom:18px}
+  .detail-list{border-top:1px solid var(--line)}
+  .detail-row{display:grid;grid-template-columns:115px minmax(0,1fr);gap:12px;padding:13px 0;border-bottom:1px solid var(--line);font-size:13px;align-items:baseline}
+  .detail-row:last-child{border-bottom:0}
+  .detail-row>:first-child{font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .detail-row>:last-child{color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+  .detail-row a{color:var(--b);font-weight:700}
+  .detail-row a:hover{text-decoration:underline}
+
+  .foot{background:#0f172a;color:rgba(248,250,252,.72);padding:26px 0;font-size:12px}
+  .foot b{color:#fff}
+
+  @media(max-width:960px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.shop-banner,.info-card{grid-template-columns:1fr}.nav{grid-template-columns:1fr auto}.nav-search{grid-column:1/-1;order:3}}
+  @media(max-width:520px){.shop-banner{padding:20px}.detail-row{grid-template-columns:1fr;gap:3px}.nav-right .sbadge{display:none!important}}
+</style></head>
+<body class="" data-jam="{{jam}}" data-share-text="Lihat {{nama}} di INAweb Studio">
+
+  <header class="site-header"><div class="wrap nav">
+    <a class="logo" href="#beranda">{{nama}}</a>
+    <div class="nav-search">
+  <div class="cari"><input type="search" data-cari placeholder="Cari barang kebutuhan harian..." aria-label="Cari produk"><span aria-hidden="true">⌕</span></div>
+  <p class="cari-empty" data-cari-empty hidden>Produk tidak ditemukan. Coba kata kunci lain.</p></div>
+    <div class="nav-right">
+      <span class="sbadge" data-status hidden></span>
+      <a class="btn" href="{{wa_url}}" target="_blank" rel="noopener">Pesan WA</a>
+    </div>
+  </div></header>
+
+  <main>
+    <div class="banner-sec" id="beranda"><div class="wrap">
+      <div class="shop-banner">
+        <div>
+          <span class="eyebrow">{{kategori}}</span>
+          <h1>{{tagline}}</h1>
+          <p>{{deskripsi}}</p>
+          <div class="banner-cta">
+            <a class="btn" href="{{wa_url}}" target="_blank" rel="noopener">Order lewat WhatsApp</a>
+            <a class="btn alt" href="#info">Info &amp; lokasi toko</a>
+            {{share_html}}
+          </div>
+        </div>
+        <div class="hero-art">{{hero_html}}</div>
+      </div>
+    </div></div>
+
+    <section id="katalog"><div class="wrap">
+      <div class="shead">
+        <h2>Etalase produk</h2>
+        <small>Klik produk untuk langsung pesan via WhatsApp</small>
+      </div>
+      <p class="cari-empty" data-cari-empty hidden>Produk tidak ditemukan. Coba kata kunci lain.</p>
+      <div class="grid">{{produk_html}}</div>
+    </div></section>
+
+    <section id="info" style="padding-top:0"><div class="wrap">
+      <div class="info-card" id="kontak">
+        <div>
+          <h2>Tentang {{nama}}</h2>
+          <p>{{deskripsi}}</p>
+          <a class="btn" href="{{wa_url}}" target="_blank" rel="noopener">Hubungi toko via WA</a>
+        </div>
+        {{kontak_html}}</div>
+      </div>
+    </div></section>
+  </main>
+<footer class="foot" data-inaweb-footer="1"><div class="wrap fw" style="justify-content:center;text-align:center"><span>© {{year}} {{nama}}. Hak cipta dilindungi. Supported By <b>INAmikro</b></span></div></footer>
+
+</body></html>

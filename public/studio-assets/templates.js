@@ -2207,6 +2207,7 @@ function getDefaultTemplateHtml(tpl) {
   html = html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
   html = html.replace(/#fe01fe/gi, "{{brand}}");
   html = html.replace(/https:\/\/wa\.me\/6280000000000(?:\?[^"']*)?/g, "{{wa_url}}");
+  html = html.replace(/6280000000000/g, "{{wa}}");
   html = html.replace(/<div class="ph">[\s\S]*?<\/div>/g, "{{hero_html}}");
   html = html.replace(/<div class="detail-list">[\s\S]*?<\/div>(?=\s*<\/div>\s*(?:<\/div>|<\/aside>|<\/section>))/g, "{{kontak_html}}");
   html = html.replace(/<div class="contact">[\s\S]*?<\/div>/g, "{{kontak_html}}");
@@ -2252,9 +2253,12 @@ function hydrateTemplates(list) {
     const cat = String(item.category || item.cat || fallback?.cat || "kuliner");
     const defaultLayout = cat === "fashion" ? "butik" : cat === "jasa" ? "jasa" : cat === "retail" ? "toko" : "warung";
     const layout = String(item.layout || fallback?.layout || defaultLayout);
+    const variant = item.variant !== undefined ? !!item.variant : !!fallback?.variant;
     const customHtml = typeof item.custom_html === "string" && item.custom_html.trim() ? item.custom_html : null;
     const baseRender = TEMPLATE_RENDERERS[layout] || fallback?.render || tplWarung;
-    const render = customHtml ? (state) => renderCustomHtml(customHtml, state, layout) : baseRender;
+    const render = customHtml
+      ? (state) => renderCustomHtml(customHtml, { ...(state || {}), variant }, layout)
+      : (state) => baseRender({ ...(state || {}), variant });
     return {
       id,
       name: String(item.name || fallback?.name || id),
@@ -2266,7 +2270,7 @@ function hydrateTemplates(list) {
       badge: String(item.badge ?? fallback?.badge ?? ""),
       brand: String(item.brand_color || item.brand || fallback?.brand || "#dc2626"),
       productLabel: String(item.product_label || item.productLabel || fallback?.productLabel || "Produk"),
-      variant: item.variant !== undefined ? !!item.variant : !!fallback?.variant,
+      variant,
       custom_html: customHtml,
       is_active: item.is_active !== undefined ? !!item.is_active : true,
       is_custom: !!item.is_custom,
